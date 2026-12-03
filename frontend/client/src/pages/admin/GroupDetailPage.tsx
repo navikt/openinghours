@@ -82,7 +82,7 @@ export function GroupDetailPage() {
       id: service.id,
       kind: 'Tjeneste' as const,
       name: service.name,
-      context: `team ${service.team}`,
+      context: service.team ? `team ${service.team}` : '',
       href: `/t/${service.id}`,
     })),
     ...(associations.data?.groups ?? []).map((parent) => ({

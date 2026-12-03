@@ -8,6 +8,9 @@ import no.nav.openinghours.slack.ServicesAddedEvent
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.NullAndEmptySource
+import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.http.HttpStatus
@@ -67,6 +70,25 @@ class ServiceServiceTest {
         assertThat(repo.findById(s.id)).isPresent
     }
 
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = ["   "])
+    fun `save without team persists an empty string`(team: String?) {
+        val saved = service.save("no-team", ServiceType.TJENESTE, team)
+
+        assertThat(repo.findById(saved.id).orElseThrow().team).isEmpty()
+        assertThat(events.stream(ServicesAddedEvent::class.java)).containsExactly(
+            ServicesAddedEvent(listOf(AddedService(saved.id, saved.name, saved.type, "")), ServiceAddedSource.API)
+        )
+    }
+
+    @Test
+    fun `save accepts omitted team`() {
+        val saved = service.save("omitted-team", ServiceType.TJENESTE)
+
+        assertThat(repo.findById(saved.id).orElseThrow().team).isEmpty()
+    }
+
     @Test
     fun `save with blank name throws BAD_REQUEST`() {
         val ex = assertThrows<ResponseStatusException> {
@@ -120,6 +142,25 @@ class ServiceServiceTest {
         assertThat(updated.team).isEqualTo("team-y")
         assertThat(updated.monitorlink).isEqualTo("http://m")
         assertThat(updated.description).isEqualTo("desc")
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["", "   "])
+    fun `update clears team with a blank value`(team: String) {
+        val saved = service.save("clear-team", ServiceType.TJENESTE, "team-x")
+
+        service.update(saved.id, null, null, team, null, null, null, null)
+
+        assertThat(repo.findById(saved.id).orElseThrow().team).isEmpty()
+    }
+
+    @Test
+    fun `update preserves team when null`() {
+        val saved = service.save("preserve-team", ServiceType.TJENESTE, "team-x")
+
+        service.update(saved.id, null, null, null, null, null, null, null)
+
+        assertThat(repo.findById(saved.id).orElseThrow().team).isEqualTo("team-x")
     }
 
     @Test

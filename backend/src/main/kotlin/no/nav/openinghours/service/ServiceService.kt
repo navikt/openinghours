@@ -37,14 +37,13 @@ class ServiceService(
     fun save(
             name: String,
             type: ServiceType,
-            team: String,
+            team: String? = null,
             monitorlink: String? = null,
             logglink: String? = null,
             description: String? = null,
             ohGroupId: UUID? = null
     ): Service {
         if (name.isBlank()) throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Name must not be blank")
-        if (team.isBlank()) throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Team must not be blank")
         if (repo.findByNameAndType(name, type) != null) {
             throw ResponseStatusException(
                     HttpStatus.CONFLICT,
@@ -54,7 +53,7 @@ class ServiceService(
         validateOhGroup(ohGroupId)
 
         return try {
-            val saved = repo.saveAndFlush(Service.create(name = name, type = type, team = team,
+            val saved = repo.saveAndFlush(Service.create(name = name, type = type, team = team?.trim().orEmpty(),
                     monitorlink = monitorlink, logglink = logglink, description = description))
             ohGroupId?.let { repo.linkOhGroup(saved.id, it) }
             log.info("Saved service name={} type={}", name, type)
@@ -104,7 +103,7 @@ class ServiceService(
 
         if (!name.isNullOrBlank()) service.name = name
         if (type != null) service.type = type
-        if (!team.isNullOrBlank()) service.team = team
+        if (team != null) service.team = team.trim()
         if (monitorlink != null) service.monitorlink = monitorlink
         if (logglink != null) service.logglink = logglink
         if (description != null) service.description = description

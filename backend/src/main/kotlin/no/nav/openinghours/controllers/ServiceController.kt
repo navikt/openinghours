@@ -99,7 +99,7 @@ class ServiceController(
 data class ServiceRequest(
     @field:NotBlank val name: String,
     val type: ServiceType,
-    @field:NotBlank val team: String,
+    val team: String? = null,
     val monitorlink: String? = null,
     val logglink: String? = null,
     val description: String? = null,

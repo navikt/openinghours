@@ -160,8 +160,8 @@ export function CalendarPage() {
           </Heading>
           {service.data && (
             <BodyShort textColor="subtle">
-              {service.data.type === 'TJENESTE' ? 'Tjeneste' : 'Komponent'} · team{' '}
-              {service.data.team}
+              {service.data.type === 'TJENESTE' ? 'Tjeneste' : 'Komponent'}
+              {service.data.team && <> · team {service.data.team}</>}
             </BodyShort>
           )}
         </div>

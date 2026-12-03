@@ -66,7 +66,9 @@ class NewServiceSlackNotifier(
         val text = buildString {
             append(header).append(source)
             listed.forEach {
-                append("\n• *${escape(it.name)}* (${it.type}) – Team: ${escape(it.team)} – ID: `${it.id}`")
+                append("\n• *${escape(it.name)}* (${it.type})")
+                if (it.team.isNotBlank()) append(" – Team: ${escape(it.team)}")
+                append(" – ID: `${it.id}`")
             }
         }
 

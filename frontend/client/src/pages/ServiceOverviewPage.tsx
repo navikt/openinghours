@@ -59,7 +59,7 @@ export function ServiceOverviewPage() {
   }, [search]);
 
   const teams = useMemo(
-    () => [...new Set((services.data ?? []).map((s) => s.team))].sort((a, b) => a.localeCompare(b, 'nb')),
+    () => [...new Set((services.data ?? []).map((s) => s.team).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'nb')),
     [services.data],
   );
 

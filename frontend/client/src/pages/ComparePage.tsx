@@ -220,7 +220,7 @@ export function ComparePage() {
                     <BodyShort weight="semibold" as="span">
                       {service?.name ?? day?.serviceName ?? 'Ukjent tjeneste'}
                     </BodyShort>
-                    {service && (
+                    {service?.team && (
                       <Detail as="span" textColor="subtle">
                         team {service.team}
                       </Detail>

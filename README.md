@@ -1,6 +1,15 @@
 # openinghours
 
-Monorepo for Navs åpningstidstjeneste.
+Viser åpningstider og planlagt vedlikehold for Navs tjenester, med kalender og administrasjon av regler.
+
+## Innhold
+
+- [Åpningstider og regler](#åpningstider-og-regler)
+- [API og dagcache](#api-og-dagcache)
+- [Aktiviteter](#aktiviteter)
+- [Utvikling](#utvikling)
+- [Bygg og deploy](#bygg-og-deploy)
+- [Miljøer](#miljøer)
 
 | Katalog | Innhold |
 | --- | --- |
@@ -9,6 +18,82 @@ Monorepo for Navs åpningstidstjeneste.
 
 De to delene er selvstendige: hver har sin egen `Dockerfile`, `.nais/nais.yaml`
 og byggekjede. Frontend snakker med backend over HTTP, ikke gjennom delt kode.
+
+## Åpningstider og regler
+
+En tjeneste eller komponent kan ha én åpningstidsgruppe. Gruppen inneholder en
+ordnet liste med regler og undergrupper. Backend går gjennom listen i
+rekkefølge og bruker den første regelen som treffer datoen, også når regelen
+ligger i en undergruppe. Legg derfor unntak foran grunnreglene.
+
+Reglene bruker formatet `<dato> <dagIMåned> <ukedag> <tid>`. Ukedager er
+nummerert fra 1 (mandag) til 7 (søndag). `?` betyr alle dager i måneden eller
+alle ukedager, mens `??.??.????` betyr alle datoer.
+
+| Regel | Betydning |
+| --- | --- |
+| `??.??.???? ? 1-5 08:00-15:30` | Mandag til fredag, 08:00–15:30 |
+| `24.12.???? ? ? 08:00-12:00` | Julaften hvert år, 08:00–12:00 |
+| `??.??.???? ? 6,7 00:00-00:00` | Stengt lørdag og søndag |
+| `??.??.???? ? ? 00:00-23:59` | Døgnåpent |
+
+Backend returnerer ett åpningstidsintervall per dato, ikke flere intervaller
+for for eksempel lunsjpause. `00:00-23:59` betyr alltid åpent, og
+`00:00-00:00` betyr alltid stengt.
+
+API-et avviser intervaller der stengetiden er før åpningstiden, for eksempel
+`22:00-02:00`. Både oppretting og oppdatering av slike regler gir HTTP 400
+fordi `RuleValidator.isValidTimeFormat` avviser dem. Evaluatoren kan tolke
+intervaller over midnatt, men de kan ikke lagres gjennom API-et.
+
+Hvis tjenesten mangler gruppe, gruppen er tom eller ingen regel treffer datoen,
+bruker tjenesteoppslag og dagcachen standardregelen: **døgnåpent**.
+Manglende oppsett betyr altså ikke stengt. Kalenderen viser avvik fra den
+normale åpningstiden, mens adminoversikten viser mangler i oppsettet.
+Norske helligdager gir `redDay=true`, men stenger ikke tjenesten automatisk.
+Stengte helligdager må ha egne regler.
+
+## API og dagcache
+
+Backend krever `X-API-Key` for `/api/**`. BFF-en legger på nøkkelen når
+frontend sender API-kall, slik at den ikke finnes i nettleseren.
+Se [lokal Swagger](http://localhost:8081/swagger-ui.html) for alle operasjoner,
+parametre og svar, eller hent OpenAPI fra `/v3/api-docs`.
+
+| Endpoint | Bruk |
+| --- | --- |
+| `/api/openinghours/service` | Tjenestekatalog og koblinger til åpningstidsgrupper |
+| `/api/openinghours/group` | Grupper, undergrupper og rekkefølge på regler |
+| `/api/openinghours/rule` | Åpningstidsregler og visningstekster |
+| `GET /api/openinghours/query/service/{serviceId}?date=YYYY-MM-DD` | Beregn åpningstid for én tjeneste på en dato |
+| `GET /api/openinghours/query/service/{serviceId}/range?from=YYYY-MM-DD&to=YYYY-MM-DD` | Beregn åpningstider for et datointervall, inkludert begge datoene |
+| `GET /api/openinghours/query/group/{groupId}?date=YYYY-MM-DD` | Test en gruppe på en dato |
+| `GET /api/openinghours/daily` | Dagens cachede åpningstider for alle tjenester, med tjeneste-ID som nøkkel |
+| `GET /api/openinghours/daily/{serviceId}` | Dagens cachede åpningstid for én tjeneste, eller `404` hvis den ikke finnes i cachen |
+| `POST /api/openinghours/daily/refresh` | Bygg dagcachen på nytt |
+
+Dagcachen ligger i minnet i hver backendinstans. Den beregner dagens regel,
+åpningstid, visningstekst og flagg ved oppstart og ved midnatt i konfigurert
+tidssone (standard `Europe/Oslo`). En oppdatering erstatter hele cachen
+atomisk, så lesere ikke får et delvis oppdatert resultat.
+
+`isOpen` ligger ikke i cachen: backend beregner feltet ved hvert kall ut fra
+gjeldende klokkeslett. For datooppslag betyr `isOpen` «åpen nå» når datoen er
+i dag. For andre datoer betyr det «åpen denne dagen», ikke åpen på
+klokkeslettet du gjør oppslaget.
+
+Endringer i tjenester, grupper og regler oppdaterer ikke dagcachen automatisk.
+Kall `POST /api/openinghours/daily/refresh` for å vise endringene der med én
+gang. Kallet oppdaterer bare backendinstansen som mottar det.
+Refresh og Statusplattform-synkronisering er ikke tilgjengelige gjennom
+BFF-en; kall backend direkte med API-nøkkel.
+Datooppslag under `/query` beregner resultatet fra gjeldende oppsett uten å
+bruke dagcachen.
+
+Backend kan også hente nye tjenester og komponenter fra Statusplattform med
+`POST /api/openinghours/service/sync`. Eksisterende tjenester blir ikke
+endret. Synkroniseringen kjører som standard daglig kl. 01:00 i konfigurert
+tidssone og oppdaterer dagcachen etterpå.
 
 ## Aktiviteter
 
@@ -108,14 +193,80 @@ Azure OpenAI-verten må også legges til under
 
 ## Utvikling
 
-Hver del bygges fra sin egen katalog:
+Du trenger Java 21 eller nyere, Maven, Node 22 eller nyere, pnpm 11 og Docker.
+Bruk pnpm-versjonen som er angitt i `frontend/package.json`.
+Start PostgreSQL og backend fra repoets rot:
 
 ```bash
-cd backend  && mvn spring-boot:run   # http://localhost:8081
-cd frontend && pnpm install && pnpm dev   # http://localhost:5173
+touch backend/.env
+docker compose -f backend/docker-compose.yml up -d postgres
+cd backend
+DB_JDBC_URL=jdbc:postgresql://localhost:5440/openinghours \
+DB_USERNAME=openinghours \
+DB_PASSWORD=password \
+API_KEY=key \
+mvn spring-boot:run
 ```
 
-Se [`frontend/README.md`](frontend/README.md) for frontendens detaljer.
+PostgreSQL bruker port 5440 lokalt. Flyway kjører migrasjonene ved oppstart,
+og backend lytter på `http://localhost:8081`. Verdiene over er bare for lokal
+utvikling, ikke produksjon.
+
+Start frontend i en ny terminal fra repoets rot:
+
+```bash
+cd frontend
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+Åpne `http://localhost:5173`. Vite sender `/api` og `/me` videre til BFF-en
+på port 3000, som bruker backend på port 8081 og den lokale API-nøkkelen `key`.
+Frontend har ingen automatisk lokal innlogging. Standardoppsettet krever
+autentisering; `PUBLIC_ACCESS=true pnpm dev` åpner de offentlige
+leserutene lokalt, men ikke admin eller aktiviteter.
+Se [`frontend/README.md`](frontend/README.md) for tilgangsstyring og flere
+miljøvariabler.
+
+### Backendkonfigurasjon
+
+| Miljøvariabel | Bruk | Standard |
+| --- | --- | --- |
+| `DB_JDBC_URL` | JDBC-URL til PostgreSQL | Påkrevd |
+| `DB_USERNAME` | Databasebruker | Påkrevd |
+| `DB_PASSWORD` | Databasepassord | Påkrevd |
+| `API_KEY` | Nøkkel som backend godtar i `X-API-Key`; må være lik i BFF-en | Påkrevd |
+| `OPENINGHOURS_TIMEZONE` | Tidssone for dagens dato, klokkeslett og planlagte jobber | `Europe/Oslo` |
+| `STATUSPLATTFORM_URL` | Statusplattformens basis-URL | `https://statusplattform-v2.intern.nav.no` |
+| `STATUSPLATTFORM_SYNC_CRON` | Kjøreplan for synkronisering | `0 0 1 * * *` |
+
+Slack og Azure OpenAI er valgfrie. Se [aktivitetsintegrasjonen](#aktiviteter-fra-varsling-nedetid)
+for konfigurasjon av automatisk registrering av nedetid.
+
+### Bygg og tester lokalt
+
+Kjør kommandoene fra repoets rot i separate terminaler:
+
+```bash
+cd backend
+mvn verify
+mvn -DskipTests package
+```
+
+Backendens integrasjonstester bruker Testcontainers og trenger Docker.
+
+```bash
+cd frontend
+pnpm test
+pnpm typecheck
+pnpm build
+```
+
+### Helsesjekker
+
+Backend har `/actuator/health`, `/actuator/health/liveness` og
+`/actuator/health/readiness`. BFF-en har `/internal/health`.
+Swagger og backendens helsesjekker er tilgjengelige uten API-nøkkel.
 
 ## Bygg og deploy
 

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -17,10 +17,10 @@ const service: Service = {
   updatedAt: null,
 };
 
-function setup(url: string) {
+function setup(url: string, services = [service]) {
   vi.stubGlobal('fetch', vi.fn(async (path: string) => {
     const body = path === '/api/openinghours/service?type=TJENESTE'
-      ? [service]
+      ? services
       : path === '/api/openinghours/daily'
         ? {}
         : path === '/me'
@@ -65,5 +65,14 @@ describe('ServiceOverviewPage', () => {
     expect(await screen.findByText('Ingen tjenester matcher søket')).toBeInTheDocument();
     expect(screen.getByText('Prøv et kortere søkeord, eller nullstill filtrene for søk og team.'))
       .toBeInTheDocument();
+  });
+
+  it('shows services without teams without adding an empty team filter option', async () => {
+    setup('/tjenester', [{ ...service, team: '' }]);
+
+    expect(await screen.findByRole('link', { name: 'Testtjeneste' })).toBeInTheDocument();
+    const options = within(screen.getByRole('combobox', { name: 'Team' })).getAllByRole('option');
+    expect(options).toHaveLength(1);
+    expect(options[0]).toHaveTextContent('Alle team');
   });
 });

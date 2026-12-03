@@ -60,6 +60,17 @@ class NewServiceSlackNotifierTest {
     }
 
     @Test
+    fun `message without team omits team text and retains metadata`() {
+        val message = notifier().buildMessages(
+            event.copy(services = listOf(event.services.single().copy(team = "")))
+        ).single()
+
+        assertThat(message.text).contains("Gosys &lt;beta&gt;", id.toString()).doesNotContain("Team:")
+        assertThat(objectMapper.valueToTree<JsonNode>(message.metadata)
+            .at("/event_payload/services/0/team").asString()).isEmpty()
+    }
+
+    @Test
     fun `does nothing when Slack is not configured`() {
         server.expect(never(), requestTo("http://slack.test/api/chat.postMessage"))
 
@@ -182,10 +193,10 @@ class NewServiceSlackNotifierTest {
                     val batch = metadata.get("event_payload").get("services")
                     assertThat(metadata.get("event_payload").get("count").asInt()).isEqualTo(batch.size())
                     batch.forEach { service ->
-                        delivered += service.get("id").asText()
-                        val original = services.single { it.id.toString() == service.get("id").asText() }
-                        assertThat(service.get("name").asText()).isEqualTo(original.name)
-                        assertThat(service.get("team").asText()).isEqualTo(original.team)
+                        delivered += service.get("id").asString()
+                        val original = services.single { it.id.toString() == service.get("id").asString() }
+                        assertThat(service.get("name").asString()).isEqualTo(original.name)
+                        assertThat(service.get("team").asString()).isEqualTo(original.team)
                     }
                 }
                 .andRespond(withSuccess("""{"ok":true}""", MediaType.APPLICATION_JSON))
