@@ -37,17 +37,11 @@ export function GroupsPage() {
 
   const registry = buildRegistry(groups.data, rules.data ?? []);
 
-  // Hvilke tjenester bruker hver gruppe? Vi snur oppslaget fra koblingene.
   const serviceName = new Map((services.data ?? []).map((s) => [s.id, s.name]));
-  const usedBy = new Map<string, string[]>();
-  for (const [serviceId, group] of links.byService) {
-    const names = usedBy.get(group.id) ?? [];
-    names.push(serviceName.get(serviceId) ?? 'Ukjent tjeneste');
-    usedBy.set(group.id, names);
-  }
+  const usage = collectUsage(groups.data, links.byService);
 
   const cards = groups.data.map((group) =>
-    describeGroup(group, registry, usedBy.get(group.id) ?? [], links.isPending),
+    describeGroup(group, registry, usage.get(group.id) ?? EMPTY_USAGE, serviceName, links.isPending),
   );
   const counts: Record<Filter, number> = {
     alle: cards.length,
@@ -158,6 +152,56 @@ const FILTERS: { value: Filter; label: string }[] = [
 
 const PREVIEW = 3;
 
+interface Usage {
+  direct: Set<string>;
+  inherited: Set<string>;
+  via: Set<string>;
+}
+
+const EMPTY_USAGE: Usage = { direct: new Set(), inherited: new Set(), via: new Set() };
+
+// En undergruppe er i bruk når en gruppe over den er koblet til en tjeneste,
+// fordi reglene i undergruppen da gjelder for tjenesten.
+function collectUsage(
+  groups: OhGroup[],
+  byService: Map<string, OhGroup>,
+): Map<string, Usage> {
+  const groupById = new Map(groups.map((g) => [g.id, g]));
+  const usage = new Map<string, Usage>();
+  const entry = (id: string) => {
+    let u = usage.get(id);
+    if (!u) {
+      u = { direct: new Set(), inherited: new Set(), via: new Set() };
+      usage.set(id, u);
+    }
+    return u;
+  };
+
+  const directServices = new Map<string, string[]>();
+  for (const [serviceId, group] of byService) {
+    entry(group.id).direct.add(serviceId);
+    directServices.set(group.id, [...(directServices.get(group.id) ?? []), serviceId]);
+  }
+
+  for (const [rootId, serviceIds] of directServices) {
+    const root = groupById.get(rootId);
+    if (!root) continue;
+    const visited = new Set([rootId]);
+    const stack = [...(root.ruleGroupIds ?? [])];
+    while (stack.length > 0) {
+      const id = stack.pop()!;
+      const child = groupById.get(id);
+      if (!child || visited.has(id)) continue;
+      visited.add(id);
+      const u = entry(id);
+      serviceIds.forEach((serviceId) => u.inherited.add(serviceId));
+      u.via.add(root.name);
+      stack.push(...(child.ruleGroupIds ?? []));
+    }
+  }
+  return usage;
+}
+
 interface GroupCardData {
   id: string;
   name: string;
@@ -166,16 +210,23 @@ interface GroupCardData {
   preview: string[];
   more: number;
   services: string[];
+  via: string[];
   status: Status;
 }
+
+const byName = (a: string, b: string) => a.localeCompare(b, 'nb');
 
 function describeGroup(
   group: OhGroup,
   registry: Registry,
-  services: string[],
+  usage: Usage,
+  serviceName: Map<string, string>,
   linksPending: boolean,
 ): GroupCardData {
   const members = buildTree(group.id, registry, 1);
+  const services = [...new Set([...usage.direct, ...usage.inherited])]
+    .map((serviceId) => serviceName.get(serviceId) ?? 'Ukjent tjeneste')
+    .sort(byName);
   const status: Status =
     members.length === 0 ? 'tom' : linksPending ? 'ukjent' : services.length > 0 ? 'brukt' : 'ubrukt';
   return {
@@ -185,9 +236,19 @@ function describeGroup(
     subgroups: members.filter((m) => m.kind === 'group').length,
     preview: members.slice(0, PREVIEW).map((m) => m.name),
     more: Math.max(members.length - PREVIEW, 0),
-    services: [...services].sort((a, b) => a.localeCompare(b, 'nb')),
+    services,
+    via: usage.direct.size === 0 ? [...usage.via].sort(byName) : [],
     status,
   };
+}
+
+function usageText(card: GroupCardData): string {
+  if (card.status === 'ukjent') return 'Henter tjenester …';
+  if (card.services.length === 0) return 'Ingen tjenester bruker gruppen';
+  const shown = card.services.slice(0, 3).join(', ');
+  const rest = card.services.length > 3 ? ` og ${card.services.length - 3} til` : '';
+  const via = card.via.length > 0 ? ` via ${card.via.join(', ')}` : '';
+  return `Brukt av ${shown}${rest}${via}`;
 }
 
 const STATUS_TAG: Record<Exclude<Status, 'ukjent'>, { label: string; variant: 'success' | 'neutral' | 'warning' }> = {
@@ -250,13 +311,7 @@ function GroupCard({ card }: { card: GroupCardData }) {
         )}
 
         <BodyShort size="small" className="oh-groupcard__usage">
-          {card.status === 'ukjent'
-            ? 'Henter tjenester …'
-            : card.services.length === 0
-              ? 'Ingen tjenester bruker gruppen'
-              : `Brukt av ${card.services.slice(0, 3).join(', ')}${
-                  card.services.length > 3 ? ` og ${card.services.length - 3} til` : ''
-                }`}
+          {usageText(card)}
         </BodyShort>
       </div>
 
