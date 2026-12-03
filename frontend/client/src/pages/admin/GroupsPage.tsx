@@ -38,10 +38,10 @@ export function GroupsPage() {
   const registry = buildRegistry(groups.data, rules.data ?? []);
 
   const serviceName = new Map((services.data ?? []).map((s) => [s.id, s.name]));
-  const usage = collectUsage(groups.data, links.byService, serviceName);
+  const usage = collectUsage(groups.data, links.byService);
 
   const cards = groups.data.map((group) =>
-    describeGroup(group, registry, usage.get(group.id) ?? EMPTY_USAGE, links.isPending),
+    describeGroup(group, registry, usage.get(group.id) ?? EMPTY_USAGE, serviceName, links.isPending),
   );
   const counts: Record<Filter, number> = {
     alle: cards.length,
@@ -165,7 +165,6 @@ const EMPTY_USAGE: Usage = { direct: new Set(), inherited: new Set(), via: new S
 function collectUsage(
   groups: OhGroup[],
   byService: Map<string, OhGroup>,
-  serviceName: Map<string, string>,
 ): Map<string, Usage> {
   const groupById = new Map(groups.map((g) => [g.id, g]));
   const usage = new Map<string, Usage>();
@@ -180,12 +179,11 @@ function collectUsage(
 
   const directServices = new Map<string, string[]>();
   for (const [serviceId, group] of byService) {
-    const name = serviceName.get(serviceId) ?? 'Ukjent tjeneste';
-    entry(group.id).direct.add(name);
-    directServices.set(group.id, [...(directServices.get(group.id) ?? []), name]);
+    entry(group.id).direct.add(serviceId);
+    directServices.set(group.id, [...(directServices.get(group.id) ?? []), serviceId]);
   }
 
-  for (const [rootId, names] of directServices) {
+  for (const [rootId, serviceIds] of directServices) {
     const root = groupById.get(rootId);
     if (!root) continue;
     const visited = new Set([rootId]);
@@ -196,7 +194,7 @@ function collectUsage(
       if (!child || visited.has(id)) continue;
       visited.add(id);
       const u = entry(id);
-      names.forEach((n) => u.inherited.add(n));
+      serviceIds.forEach((serviceId) => u.inherited.add(serviceId));
       u.via.add(root.name);
       stack.push(...(child.ruleGroupIds ?? []));
     }
@@ -222,10 +220,13 @@ function describeGroup(
   group: OhGroup,
   registry: Registry,
   usage: Usage,
+  serviceName: Map<string, string>,
   linksPending: boolean,
 ): GroupCardData {
   const members = buildTree(group.id, registry, 1);
-  const services = [...new Set([...usage.direct, ...usage.inherited])].sort(byName);
+  const services = [...new Set([...usage.direct, ...usage.inherited])]
+    .map((serviceId) => serviceName.get(serviceId) ?? 'Ukjent tjeneste')
+    .sort(byName);
   const status: Status =
     members.length === 0 ? 'tom' : linksPending ? 'ukjent' : services.length > 0 ? 'brukt' : 'ubrukt';
   return {
