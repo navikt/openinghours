@@ -72,7 +72,7 @@ begge appene samtidig.
 
 Appen bruker Aksels **darkside**-bundel, ikke den eldre `@navikt/ds-css`:
 
-```ts
+```tsx
 import '@navikt/ds-css/darkside';   // definerer --ax-*-tokenene
 <Theme theme="light">…</Theme>      // skrur på omdøpingen navds-* → aksel-*
 ```
@@ -262,6 +262,10 @@ Designleveransen forutsetter fire ting backend ikke leverer. Slik er de løst:
 | Ukedag som `man-fre` | Numerisk 1–7. `lib/rulebuild.ts` oversetter begge veier, tapsfritt |
 | Mønsteret «arbeidsuke med lunsjpause» | Krever to intervaller, som backend ikke har. Byttet ut med «Døgnåpent» |
 | Dra-og-slipp i gruppetreet | Utelatt. Designet krever at det aldri er den eneste måten, og Opp/Ned-knappene dekker behovet fullt ut — også fra tastatur, uten en egen tastaturmodell å lære |
+
+Team er valgfritt for tjenester. Et tomt teamfelt lagres som en tom streng.
+Ved API-oppdatering beholdes teamet hvis `team` utelates eller er `null`;
+send `team: ""` for å fjerne det.
 
 Backendens `?confirm=true` kan overstyre 409 ved sletting. Designet sier at en
 «slett likevel»-knapp ikke skal finnes, så klienten sender den aldri **og**

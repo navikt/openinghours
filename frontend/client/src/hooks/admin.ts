@@ -57,7 +57,7 @@ export interface RuleInput {
 export interface ServiceInput {
   name: string;
   type: ServiceType;
-  team: string;
+  team?: string | null;
   monitorlink?: string | null;
   logglink?: string | null;
   description?: string | null;

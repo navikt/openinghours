@@ -58,7 +58,7 @@ export function ServiceFormModal({ service, groups, currentGroupId, onClose }: P
 
   async function save() {
     setSubmitted(true);
-    if (name.trim() === '' || team.trim() === '') return;
+    if (name.trim() === '') return;
 
     const payload = {
       name: name.trim(),
@@ -104,10 +104,9 @@ export function ServiceFormModal({ service, groups, currentGroupId, onClose }: P
               onChange={(e) => setName(e.target.value)}
             />
             <TextField
-              label="Team"
+              label="Team (valgfritt)"
               description="Teamet som eier tjenesten."
               value={team}
-              error={submitted && team.trim() === '' ? 'Tjenesten må ha et team.' : undefined}
               onChange={(e) => setTeam(e.target.value)}
             />
             <Select

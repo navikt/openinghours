@@ -7,6 +7,9 @@ import no.nav.openinghours.statusplattform.StatusplattformApiException
 import no.nav.openinghours.statusplattform.StatusplattformSyncService
 import no.nav.openinghours.statusplattform.SyncResult
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.NullAndEmptySource
+import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.Mockito.`when`
 import org.mockito.Mockito.doNothing
 import org.mockito.Mockito.doThrow
@@ -88,12 +91,34 @@ class ServiceControllerTest {
         }.andExpect { status { isBadRequest() } }
     }
 
-    @Test
-    fun `POST create service with blank team returns 400`() {
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = ["   "])
+    fun `POST create service accepts null or blank team`(team: String?) {
+        `when`(serviceService.save("Gosys", ServiceType.TJENESTE, team, null, null, null, null))
+            .thenReturn(aService(team = ""))
+
         mockMvc.post("/api/openinghours/service") {
             contentType = MediaType.APPLICATION_JSON
-            content = """{"name":"Gosys","type":"TJENESTE","team":""}"""
-        }.andExpect { status { isBadRequest() } }
+            content = """{"name":"Gosys","type":"TJENESTE","team":${team?.let { "\"$it\"" } ?: "null"}}"""
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.team") { value("") }
+        }
+    }
+
+    @Test
+    fun `POST create service accepts omitted team`() {
+        `when`(serviceService.save("Gosys", ServiceType.TJENESTE, null, null, null, null, null))
+            .thenReturn(aService(team = ""))
+
+        mockMvc.post("/api/openinghours/service") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"name":"Gosys","type":"TJENESTE"}"""
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.team") { value("") }
+        }
     }
 
     @Test
@@ -178,6 +203,39 @@ class ServiceControllerTest {
         }.andExpect {
             status { isOk() }
             jsonPath("$.name") { value("Updated") }
+        }
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = ["   "])
+    fun `PUT update service accepts null or blank team`(team: String?) {
+        val id = UUID.randomUUID()
+        val expectedTeam = if (team == null) "Team X" else ""
+        `when`(serviceService.update(id, "Gosys", ServiceType.TJENESTE, team, null, null, null, null))
+            .thenReturn(aService(id = id, team = expectedTeam))
+
+        mockMvc.put("/api/openinghours/service/$id") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"name":"Gosys","type":"TJENESTE","team":${team?.let { "\"$it\"" } ?: "null"}}"""
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.team") { value(expectedTeam) }
+        }
+    }
+
+    @Test
+    fun `PUT update service accepts omitted team`() {
+        val id = UUID.randomUUID()
+        `when`(serviceService.update(id, "Gosys", ServiceType.TJENESTE, null, null, null, null, null))
+            .thenReturn(aService(id = id))
+
+        mockMvc.put("/api/openinghours/service/$id") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"name":"Gosys","type":"TJENESTE"}"""
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.team") { value("Team X") }
         }
     }
 
