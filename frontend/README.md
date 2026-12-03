@@ -36,6 +36,7 @@ pnpm install
 Start backend først (fra `../backend`):
 
 ```bash
+touch .env
 docker compose up -d postgres
 mvn spring-boot:run
 ```

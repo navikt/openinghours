@@ -39,8 +39,12 @@ alle ukedager, mens `??.??.????` betyr alle datoer.
 
 Backend returnerer ett åpningstidsintervall per dato, ikke flere intervaller
 for for eksempel lunsjpause. `00:00-23:59` betyr alltid åpent, og
-`00:00-00:00` betyr alltid stengt. Intervaller over midnatt støttes, for
-eksempel `22:00-02:00`.
+`00:00-00:00` betyr alltid stengt.
+
+API-et avviser intervaller der stengetiden er før åpningstiden, for eksempel
+`22:00-02:00`. Både oppretting og oppdatering av slike regler gir HTTP 400
+fordi `RuleValidator.isValidTimeFormat` avviser dem. Evaluatoren kan tolke
+intervaller over midnatt, men de kan ikke lagres gjennom API-et.
 
 Hvis tjenesten mangler gruppe, gruppen er tom eller ingen regel treffer datoen,
 bruker tjenesteoppslag og dagcachen standardregelen: **døgnåpent**.
@@ -194,6 +198,7 @@ Bruk pnpm-versjonen som er angitt i `frontend/package.json`.
 Start PostgreSQL og backend fra repoets rot:
 
 ```bash
+touch backend/.env
 docker compose -f backend/docker-compose.yml up -d postgres
 cd backend
 DB_JDBC_URL=jdbc:postgresql://localhost:5440/openinghours \
