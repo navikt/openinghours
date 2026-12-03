@@ -7,8 +7,11 @@ import { GroupsPage } from './GroupsPage';
 
 const GROUPS = [
   { id: 'g1', name: 'Basic Mainframe group', ruleGroupIds: ['r1', 'r2', 'r3', 'g2'] },
-  { id: 'g2', name: 'Fixed helligdager', ruleGroupIds: ['r1'] },
+  { id: 'g2', name: 'Fixed helligdager', ruleGroupIds: ['r1', 'g4'] },
   { id: 'g3', name: 'Tom gruppe', ruleGroupIds: [] },
+  { id: 'g4', name: 'Bevegelige helligdager', ruleGroupIds: ['r2', 'g2'] },
+  { id: 'g5', name: 'Ubrukt forelder', ruleGroupIds: ['r1', 'g6'] },
+  { id: 'g6', name: 'Ubrukt undergruppe', ruleGroupIds: ['r3'] },
 ];
 const RULES = ['r1', 'r2', 'r3'].map((id, i) => ({
   id,
@@ -67,14 +70,30 @@ describe('GroupsPage', () => {
     expect(empty.getByText('Tom')).toBeInTheDocument();
   });
 
+  it('regner undergrupper som i bruk når en gruppe over dem er koblet til en tjeneste', async () => {
+    mockApi();
+    renderPage();
+
+    for (const name of ['Fixed helligdager', 'Bevegelige helligdager']) {
+      const card = within((await screen.findByRole('link', { name })).closest('article')!);
+      expect(await card.findByText('I bruk')).toBeInTheDocument();
+      expect(card.getByText('Brukt av Dagpenger via Basic Mainframe group')).toBeInTheDocument();
+    }
+  });
+
   it('filtrerer på status', async () => {
     mockApi();
     renderPage();
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole('button', { name: 'Ikke i bruk (1)' }));
-    expect(screen.getByRole('link', { name: 'Fixed helligdager' })).toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Ikke i bruk (2)' }));
+    expect(screen.getByRole('link', { name: 'Ubrukt forelder' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ubrukt undergruppe' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Fixed helligdager' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Basic Mainframe group' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Tom gruppe' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'I bruk (3)' }));
+    expect(screen.getByRole('link', { name: 'Bevegelige helligdager' })).toBeInTheDocument();
   });
 });
