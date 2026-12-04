@@ -3,16 +3,15 @@ import {
   BodyLong,
   BodyShort,
   Heading,
-  Link,
   Search,
   Select,
   Skeleton,
   Table,
   Tag,
 } from '@navikt/ds-react';
-import { ArrowLeftIcon, ExternalLinkIcon } from '@navikt/aksel-icons';
+import { ArrowLeftIcon } from '@navikt/aksel-icons';
 import { useSearchParams } from 'react-router-dom';
-import { useDailyStatus, useServices, useSession } from '../hooks/queries';
+import { useDailyStatus, useServices } from '../hooks/queries';
 import { formatHours, HOURS_ALWAYS_OPEN, HOURS_CLOSED } from '../lib/rule';
 import { AppLink } from '../components/common/AppLink';
 import { StatusBadge, UnstableMark } from '../components/calendar/StatusBadge';
@@ -26,13 +25,11 @@ export function ServiceOverviewPage() {
   const [params, setParams] = useSearchParams();
   const services = useServices();
   const daily = useDailyStatus();
-  const session = useSession();
   const { now } = useNow();
   const [sortBy, setSortBy] = useState<'name' | 'team'>('name');
 
   const search = params.get('sok') ?? '';
   const team = params.get('team') ?? '';
-  const loggedIn = session.data?.loggedIn ?? false;
 
   const setParam = (key: string, value: string) => {
     const next = new URLSearchParams(params);
@@ -165,7 +162,6 @@ export function ServiceOverviewPage() {
               </Table.ColumnHeader>
               <Table.ColumnHeader scope="col">Status nå</Table.ColumnHeader>
               <Table.ColumnHeader scope="col">Åpent i dag</Table.ColumnHeader>
-              {loggedIn && <Table.ColumnHeader scope="col">Snarveier</Table.ColumnHeader>}
             </Table.Row>
           </Table.Header>
           <Table.Body>
@@ -192,25 +188,6 @@ export function ServiceOverviewPage() {
                   <Table.DataCell>
                     {describeHours(status?.openingHours)}
                   </Table.DataCell>
-                  {loggedIn && (
-                    <Table.DataCell>
-                      <div className="oh-overview__links">
-                        {service.monitorlink && (
-                          <Link href={service.monitorlink} target="_blank" rel="noreferrer">
-                            Overvåkning
-                            <ExternalLinkIcon aria-label="Åpnes i ny fane" />
-                          </Link>
-                        )}
-                        {service.logglink && (
-                          <Link href={service.logglink} target="_blank" rel="noreferrer">
-                            Logger
-                            <ExternalLinkIcon aria-label="Åpnes i ny fane" />
-                          </Link>
-                        )}
-                        {!service.monitorlink && !service.logglink && '—'}
-                      </div>
-                    </Table.DataCell>
-                  )}
                 </Table.Row>
               );
             })}

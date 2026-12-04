@@ -39,8 +39,6 @@ class ServiceService(
             name: String,
             type: ServiceType,
             team: String? = null,
-            monitorlink: String? = null,
-            logglink: String? = null,
             description: String? = null,
             ohGroupId: UUID? = null
     ): Service {
@@ -55,7 +53,7 @@ class ServiceService(
 
         return try {
             val saved = repo.saveAndFlush(Service.create(name = name, type = type, team = team?.trim().orEmpty(),
-                    monitorlink = monitorlink, logglink = logglink, description = description))
+                    description = description))
             ohGroupId?.let { repo.linkOhGroup(saved.id, it) }
             log.info("Saved service name={} type={}", name, type)
             events.publishEvent(OpeningHoursChangedEvent("service created"))
@@ -94,8 +92,6 @@ class ServiceService(
             name: String?,
             type: ServiceType?,
             team: String?,
-            monitorlink: String?,
-            logglink: String?,
             description: String?,
             ohGroupId: UUID?
     ): Service {
@@ -106,8 +102,6 @@ class ServiceService(
         if (!name.isNullOrBlank()) service.name = name
         if (type != null) service.type = type
         if (team != null) service.team = team.trim()
-        if (monitorlink != null) service.monitorlink = monitorlink
-        if (logglink != null) service.logglink = logglink
         if (description != null) service.description = description
 
         // Enforce unique (name, type) on update

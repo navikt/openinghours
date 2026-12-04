@@ -137,10 +137,9 @@ class ServiceServiceTest {
     @Test
     fun `update changes fields`() {
         val s = service.save("orig", ServiceType.TJENESTE, "team-x")
-        val updated = service.update(s.id, "renamed", null, "team-y", "http://m", null, "desc", null)
+        val updated = service.update(s.id, "renamed", null, "team-y", "desc", null)
         assertThat(updated.name).isEqualTo("renamed")
         assertThat(updated.team).isEqualTo("team-y")
-        assertThat(updated.monitorlink).isEqualTo("http://m")
         assertThat(updated.description).isEqualTo("desc")
     }
 
@@ -149,7 +148,7 @@ class ServiceServiceTest {
     fun `update clears team with a blank value`(team: String) {
         val saved = service.save("clear-team", ServiceType.TJENESTE, "team-x")
 
-        service.update(saved.id, null, null, team, null, null, null, null)
+        service.update(saved.id, null, null, team, null, null)
 
         assertThat(repo.findById(saved.id).orElseThrow().team).isEmpty()
     }
@@ -158,7 +157,7 @@ class ServiceServiceTest {
     fun `update preserves team when null`() {
         val saved = service.save("preserve-team", ServiceType.TJENESTE, "team-x")
 
-        service.update(saved.id, null, null, null, null, null, null, null)
+        service.update(saved.id, null, null, null, null, null)
 
         assertThat(repo.findById(saved.id).orElseThrow().team).isEqualTo("team-x")
     }
@@ -168,7 +167,7 @@ class ServiceServiceTest {
         service.save("first", ServiceType.TJENESTE, "team-x")
         val second = service.save("second", ServiceType.TJENESTE, "team-x")
         val ex = assertThrows<ResponseStatusException> {
-                service.update(second.id, "first", null, null, null, null, null, null)
+                service.update(second.id, "first", null, null, null, null)
         }
         assertThat(ex.statusCode).isEqualTo(HttpStatus.CONFLICT)
     }
@@ -323,7 +322,7 @@ class ServiceServiceTest {
     fun `update with ohGroupId sets group link`() {
         val s = service.save("svc-upd-grp", ServiceType.TJENESTE, "team-x")
         val g = groupService.save("g-upd", emptyList())
-        service.update(s.id, null, null, null, null, null, null, g.id)
+        service.update(s.id, null, null, null, null, g.id)
         assertThat(service.getOhGroupIdsForService(s.id)).containsExactly(g.id)
     }
 
@@ -333,7 +332,7 @@ class ServiceServiceTest {
         val g2 = groupService.save("g-upd2", emptyList())
         val s = service.save("svc-upd-replace", ServiceType.TJENESTE, "team-x", ohGroupId = g1.id)
 
-        service.update(s.id, null, null, null, null, null, null, g2.id)
+        service.update(s.id, null, null, null, null, g2.id)
         assertThat(service.getOhGroupIdsForService(s.id)).containsExactly(g2.id)
     }
 
@@ -341,7 +340,7 @@ class ServiceServiceTest {
     fun `update with non-existent ohGroupId throws BAD_REQUEST`() {
         val s = service.save("svc-upd-bad", ServiceType.TJENESTE, "team-x")
         val ex = assertThrows<ResponseStatusException> {
-            service.update(s.id, null, null, null, null, null, null, UUID.randomUUID())
+            service.update(s.id, null, null, null, null, UUID.randomUUID())
         }
         assertThat(ex.statusCode).isEqualTo(HttpStatus.BAD_REQUEST)
     }
@@ -351,7 +350,7 @@ class ServiceServiceTest {
         val g = groupService.save("g-preserve", emptyList())
         val s = service.save("svc-preserve", ServiceType.TJENESTE, "team-x", ohGroupId = g.id)
 
-        service.update(s.id, "renamed-preserve", null, null, null, null, null, null)
+        service.update(s.id, "renamed-preserve", null, null, null, null)
         assertThat(service.getOhGroupIdsForService(s.id)).containsExactly(g.id)
     }
 

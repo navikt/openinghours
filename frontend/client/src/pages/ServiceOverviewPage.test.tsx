@@ -10,8 +10,6 @@ const service: Service = {
   name: 'Testtjeneste',
   type: 'TJENESTE',
   team: 'Testteam',
-  monitorlink: null,
-  logglink: null,
   description: null,
   createdAt: '2026-10-13T09:45:06Z',
   updatedAt: null,

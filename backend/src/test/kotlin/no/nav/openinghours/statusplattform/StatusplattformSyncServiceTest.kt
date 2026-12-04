@@ -55,12 +55,12 @@ class StatusplattformSyncServiceTest {
     @MockitoBean lateinit var client: StatusplattformClient
     @MockitoBean lateinit var cache: OpeningHoursDailyCache
 
-    private fun remote(type: ServiceType, id: UUID? = UUID.randomUUID(), name: String? = "svc-$id", team: String? = "Team X", monitorlink: String? = null) =
-        StatusplattformService(type, StatusplattformServiceDto(id, name, team, monitorlink))
+    private fun remote(type: ServiceType, id: UUID? = UUID.randomUUID(), name: String? = "svc-$id", team: String? = "Team X") =
+        StatusplattformService(type, StatusplattformServiceDto(id, name, team))
 
     @Test
     fun `inserts new services and components with Statusplattform id`() {
-        val tjeneste = remote(ServiceType.TJENESTE, name = "Gosys", monitorlink = "https://monitor")
+        val tjeneste = remote(ServiceType.TJENESTE, name = "Gosys")
         val komponent = remote(ServiceType.KOMPONENT, name = "Database")
         val tjenesteId = requireNotNull(tjeneste.dto.id)
         val komponentId = requireNotNull(komponent.dto.id)
@@ -74,7 +74,6 @@ class StatusplattformSyncServiceTest {
         assertThat(savedTjeneste.name).isEqualTo("Gosys")
         assertThat(savedTjeneste.type).isEqualTo(ServiceType.TJENESTE)
         assertThat(savedTjeneste.team).isEqualTo("Team X")
-        assertThat(savedTjeneste.monitorlink).isEqualTo("https://monitor")
         assertThat(repo.findById(komponentId).orElseThrow().type).isEqualTo(ServiceType.KOMPONENT)
         verify(cache).populate()
         assertThat(events.stream(ServicesAddedEvent::class.java)).containsExactly(
