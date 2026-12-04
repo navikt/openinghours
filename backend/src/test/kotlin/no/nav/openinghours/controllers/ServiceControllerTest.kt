@@ -72,7 +72,7 @@ class ServiceControllerTest {
     @Test
     fun `POST create service`() {
         val svc = aService()
-        `when`(serviceService.save("Gosys", ServiceType.TJENESTE, "Team X", null, null, null, null)).thenReturn(svc)
+        `when`(serviceService.save("Gosys", ServiceType.TJENESTE, "Team X", null, null)).thenReturn(svc)
 
         mockMvc.post("/api/openinghours/service") {
             contentType = MediaType.APPLICATION_JSON
@@ -95,7 +95,7 @@ class ServiceControllerTest {
     @NullAndEmptySource
     @ValueSource(strings = ["   "])
     fun `POST create service accepts null or blank team`(team: String?) {
-        `when`(serviceService.save("Gosys", ServiceType.TJENESTE, team, null, null, null, null))
+        `when`(serviceService.save("Gosys", ServiceType.TJENESTE, team, null, null))
             .thenReturn(aService(team = ""))
 
         mockMvc.post("/api/openinghours/service") {
@@ -109,7 +109,7 @@ class ServiceControllerTest {
 
     @Test
     fun `POST create service accepts omitted team`() {
-        `when`(serviceService.save("Gosys", ServiceType.TJENESTE, null, null, null, null, null))
+        `when`(serviceService.save("Gosys", ServiceType.TJENESTE, null, null, null))
             .thenReturn(aService(team = ""))
 
         mockMvc.post("/api/openinghours/service") {
@@ -123,7 +123,7 @@ class ServiceControllerTest {
 
     @Test
     fun `POST create service with duplicate name and type returns 409`() {
-        `when`(serviceService.save("Gosys", ServiceType.TJENESTE, "Team X", null, null, null, null))
+        `when`(serviceService.save("Gosys", ServiceType.TJENESTE, "Team X", null, null))
             .thenThrow(ResponseStatusException(HttpStatus.CONFLICT, "Service with name 'Gosys' and type 'TJENESTE' already exists"))
 
         mockMvc.post("/api/openinghours/service") {
@@ -135,7 +135,7 @@ class ServiceControllerTest {
     @Test
     fun `POST create service with non-existent ohGroupId returns 400`() {
         val groupId = UUID.randomUUID()
-        `when`(serviceService.save("Gosys", ServiceType.TJENESTE, "Team X", null, null, null, groupId))
+        `when`(serviceService.save("Gosys", ServiceType.TJENESTE, "Team X", null, groupId))
             .thenThrow(ResponseStatusException(HttpStatus.BAD_REQUEST, "Opening hours group not found: $groupId"))
 
         mockMvc.post("/api/openinghours/service") {
@@ -195,7 +195,7 @@ class ServiceControllerTest {
     fun `PUT update service`() {
         val id = UUID.randomUUID()
         val updated = aService(id = id, name = "Updated")
-        `when`(serviceService.update(id, "Updated", ServiceType.TJENESTE, "Team Y", null, null, null, null)).thenReturn(updated)
+        `when`(serviceService.update(id, "Updated", ServiceType.TJENESTE, "Team Y", null, null)).thenReturn(updated)
 
         mockMvc.put("/api/openinghours/service/$id") {
             contentType = MediaType.APPLICATION_JSON
@@ -212,7 +212,7 @@ class ServiceControllerTest {
     fun `PUT update service accepts null or blank team`(team: String?) {
         val id = UUID.randomUUID()
         val expectedTeam = if (team == null) "Team X" else ""
-        `when`(serviceService.update(id, "Gosys", ServiceType.TJENESTE, team, null, null, null, null))
+        `when`(serviceService.update(id, "Gosys", ServiceType.TJENESTE, team, null, null))
             .thenReturn(aService(id = id, team = expectedTeam))
 
         mockMvc.put("/api/openinghours/service/$id") {
@@ -227,7 +227,7 @@ class ServiceControllerTest {
     @Test
     fun `PUT update service accepts omitted team`() {
         val id = UUID.randomUUID()
-        `when`(serviceService.update(id, "Gosys", ServiceType.TJENESTE, null, null, null, null, null))
+        `when`(serviceService.update(id, "Gosys", ServiceType.TJENESTE, null, null, null))
             .thenReturn(aService(id = id))
 
         mockMvc.put("/api/openinghours/service/$id") {
@@ -242,7 +242,7 @@ class ServiceControllerTest {
     @Test
     fun `PUT update non-existent service returns 404`() {
         val id = UUID.randomUUID()
-        `when`(serviceService.update(id, "X", ServiceType.TJENESTE, "T", null, null, null, null))
+        `when`(serviceService.update(id, "X", ServiceType.TJENESTE, "T", null, null))
             .thenThrow(ResponseStatusException(HttpStatus.NOT_FOUND, "Service not found: $id"))
 
         mockMvc.put("/api/openinghours/service/$id") {
@@ -254,7 +254,7 @@ class ServiceControllerTest {
     @Test
     fun `PUT update with duplicate name and type returns 409`() {
         val id = UUID.randomUUID()
-        `when`(serviceService.update(id, "Dup", ServiceType.TJENESTE, "Team", null, null, null, null))
+        `when`(serviceService.update(id, "Dup", ServiceType.TJENESTE, "Team", null, null))
             .thenThrow(ResponseStatusException(HttpStatus.CONFLICT, "Service with name 'Dup' and type 'TJENESTE' already exists"))
 
         mockMvc.put("/api/openinghours/service/$id") {

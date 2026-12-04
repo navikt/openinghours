@@ -7,8 +7,6 @@ export interface Service {
   name: string;
   type: ServiceType;
   team: string;
-  monitorlink: string | null;
-  logglink: string | null;
   description: string | null;
   createdAt: string;
   updatedAt: string | null;

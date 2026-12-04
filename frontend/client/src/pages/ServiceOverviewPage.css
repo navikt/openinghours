@@ -22,12 +22,6 @@
   align-items: baseline;
 }
 
-.oh-overview__links {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
 @media (max-width: 640px) {
   .oh-filters > * {
     width: 100%;

@@ -58,8 +58,6 @@ export interface ServiceInput {
   name: string;
   type: ServiceType;
   team?: string | null;
-  monitorlink?: string | null;
-  logglink?: string | null;
   description?: string | null;
   ohGroupId?: string | null;
 }

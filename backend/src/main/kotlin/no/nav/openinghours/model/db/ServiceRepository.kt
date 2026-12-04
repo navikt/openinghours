@@ -49,8 +49,8 @@ interface ServiceRepository : JpaRepository<Service, UUID> {
     @Modifying
     @Query(
         value = """
-            INSERT INTO service (id, name, type, team, monitorlink, created_at)
-            VALUES (:id, :name, :type, :team, :monitorlink, NOW())
+            INSERT INTO service (id, name, type, team, created_at)
+            VALUES (:id, :name, :type, :team, NOW())
             ON CONFLICT DO NOTHING
         """,
         nativeQuery = true
@@ -59,7 +59,6 @@ interface ServiceRepository : JpaRepository<Service, UUID> {
         @Param("id") id: UUID,
         @Param("name") name: String,
         @Param("type") type: String,
-        @Param("team") team: String,
-        @Param("monitorlink") monitorlink: String?
+        @Param("team") team: String
     ): Int
 }

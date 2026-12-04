@@ -64,8 +64,6 @@ export function ServiceFormModal({ service, groups, currentGroupId, onClose }: P
       name: name.trim(),
       team: team.trim(),
       type,
-      monitorlink: service?.monitorlink ?? null,
-      logglink: service?.logglink ?? null,
       description: service?.description ?? null,
     };
 

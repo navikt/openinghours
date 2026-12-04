@@ -58,8 +58,6 @@ class ServiceController(
             name = request.name,
             type = request.type,
             team = request.team,
-            monitorlink = request.monitorlink,
-            logglink = request.logglink,
             description = request.description,
             ohGroupId = request.ohGroupId
         )
@@ -72,8 +70,6 @@ class ServiceController(
             name = request.name,
             type = request.type,
             team = request.team,
-            monitorlink = request.monitorlink,
-            logglink = request.logglink,
             description = request.description,
             ohGroupId = request.ohGroupId
         )
@@ -100,8 +96,6 @@ data class ServiceRequest(
     @field:NotBlank val name: String,
     val type: ServiceType,
     val team: String? = null,
-    val monitorlink: String? = null,
-    val logglink: String? = null,
     val description: String? = null,
     val ohGroupId: UUID? = null
 )

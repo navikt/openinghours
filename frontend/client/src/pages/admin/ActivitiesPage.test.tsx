@@ -22,8 +22,6 @@ const SERVICE: Service = {
   name: 'Dagpenger',
   type: 'TJENESTE',
   team: 'Team A',
-  monitorlink: null,
-  logglink: null,
   description: null,
   createdAt: '2024-01-01T00:00:00Z',
   updatedAt: null,

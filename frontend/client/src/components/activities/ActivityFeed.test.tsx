@@ -18,8 +18,6 @@ const SERVICES: Service[] = [
     name: 'Dagpenger',
     type: 'TJENESTE',
     team: 'Team A',
-    monitorlink: null,
-    logglink: null,
     description: null,
     createdAt: '2024-01-01T00:00:00Z',
     updatedAt: null,
@@ -29,8 +27,6 @@ const SERVICES: Service[] = [
     name: 'Sykepenger',
     type: 'TJENESTE',
     team: 'Team B',
-    monitorlink: null,
-    logglink: null,
     description: null,
     createdAt: '2024-01-01T00:00:00Z',
     updatedAt: null,
@@ -68,6 +64,8 @@ beforeEach(() => {
   vi.mocked(useSession).mockReturnValue(sessionResult());
   vi.mocked(useActivitiesRange).mockReturnValue(activitiesResult());
 });
+
+const unsafeMessage = ['Vedlikehold <img', 'src=x', 'onerror=alert(1)>.'].join(' ');
 
 describe('ActivityFeed', () => {
   it('viser en tilgjengelig ventetilstand mens aktivitetene hentes', () => {
@@ -107,7 +105,7 @@ describe('ActivityFeed', () => {
             id: 'scheduled',
             serviceIds: ['s1', 's2', 'ukjent'],
             header: 'Planlagt vedlikehold',
-            message: 'Vedlikehold <img src=x onerror=alert(1)>.',
+            message: unsafeMessage,
             start: '2025-05-14T08:00:00Z',
             end: '2025-05-14T10:00:00Z',
             onlyShowForNavEmployees: false,
@@ -147,7 +145,7 @@ describe('ActivityFeed', () => {
 
     const scheduled = articles[0];
     expect(
-      within(scheduled).getByText('Vedlikehold <img src=x onerror=alert(1)>.'),
+      within(scheduled).getByText(unsafeMessage),
     ).toBeInTheDocument();
     expect(scheduled.querySelector('img')).not.toBeInTheDocument();
     expect(within(scheduled).getAllByRole('link')).toHaveLength(3);

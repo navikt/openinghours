@@ -14,8 +14,7 @@ import java.util.UUID
 data class StatusplattformServiceDto(
     val id: UUID? = null,
     val name: String? = null,
-    val team: String? = null,
-    val monitorlink: String? = null
+    val team: String? = null
 )
 
 data class StatusplattformService(
@@ -25,8 +24,8 @@ data class StatusplattformService(
 
 @Component
 class StatusplattformClient(
-    @Qualifier("statusplattformRestTemplate") private val restTemplate: RestTemplate,
-    @Value("\${statusplattform.base-url}") private val baseUrl: String
+    @param:Qualifier("statusplattformRestTemplate") private val restTemplate: RestTemplate,
+    @param:Value("\${statusplattform.base-url}") private val baseUrl: String
 ) {
     fun fetchAll(): List<StatusplattformService> =
         ServiceType.entries.flatMap { type ->

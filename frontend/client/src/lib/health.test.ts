@@ -33,8 +33,6 @@ const service = (id: string, name: string): Service => ({
   name,
   type: 'TJENESTE',
   team: 'navdig',
-  monitorlink: null,
-  logglink: null,
   description: null,
   createdAt: '2026-01-01T00:00:00Z',
   updatedAt: null,

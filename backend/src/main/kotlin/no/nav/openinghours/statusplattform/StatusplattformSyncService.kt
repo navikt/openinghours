@@ -32,7 +32,6 @@ class StatusplattformSyncService(
     companion object {
         const val NAME_MAX = 100
         const val TEAM_MAX = 100
-        const val MONITORLINK_MAX = 300
         const val UNKNOWN_TEAM = "ukjent"
     }
 
@@ -41,7 +40,7 @@ class StatusplattformSyncService(
         val remote = client.fetchAll()
         val result = transactionTemplate.execute {
             insertRemoteServices(remote)
-        } ?: throw IllegalStateException("Statusplattform sync transaction returned no result")
+        }
 
         log.info("Statusplattform sync finished {}", result)
         cache.populate()
@@ -61,9 +60,8 @@ class StatusplattformSyncService(
                 return@forEach
             }
             val team = dto.team?.trim().takeUnless { it.isNullOrEmpty() }?.take(TEAM_MAX) ?: UNKNOWN_TEAM
-            val monitorlink = dto.monitorlink?.trim()?.takeIf { it.isNotEmpty() && it.length <= MONITORLINK_MAX }
 
-            if (repo.insertIfAbsent(id, name, type.name, team, monitorlink) > 0) {
+            if (repo.insertIfAbsent(id, name, type.name, team) > 0) {
                 log.info("Added service from Statusplattform id={} name={} type={}", id, name, type)
                 added += AddedService(id, name, type, team)
             }
