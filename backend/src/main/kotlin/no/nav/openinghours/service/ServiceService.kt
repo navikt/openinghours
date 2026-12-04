@@ -1,5 +1,6 @@
 package no.nav.openinghours.service
 
+import no.nav.openinghours.dailycache.OpeningHoursChangedEvent
 import no.nav.openinghours.evaluator.OpeningHoursTreeResolver
 import no.nav.openinghours.evaluator.ResolvedGroup
 import no.nav.openinghours.model.db.ActivityRepository
@@ -57,6 +58,7 @@ class ServiceService(
                     monitorlink = monitorlink, logglink = logglink, description = description))
             ohGroupId?.let { repo.linkOhGroup(saved.id, it) }
             log.info("Saved service name={} type={}", name, type)
+            events.publishEvent(OpeningHoursChangedEvent("service created"))
             events.publishEvent(ServicesAddedEvent(
                 listOf(AddedService(saved.id, saved.name, saved.type, saved.team)),
                 ServiceAddedSource.API
@@ -135,7 +137,10 @@ class ServiceService(
         }
 
         return try {
-            repo.saveAndFlush(service).also { log.info("Updated service id={}", id) }
+            repo.saveAndFlush(service).also {
+                log.info("Updated service id={}", id)
+                events.publishEvent(OpeningHoursChangedEvent("service updated"))
+            }
         } catch (_: DataIntegrityViolationException) {
             throw ResponseStatusException(HttpStatus.CONFLICT, "Service '${service.name}' already exists")
         } catch (e: Exception) {
@@ -154,6 +159,7 @@ class ServiceService(
             val removedActivities = activityRepo.deleteActivitiesOnlyLinkedTo(id)
             repo.deleteById(id)
             log.info("Deleted service id={} (and {} activit(y/ies) linked only to it)", id, removedActivities)
+            events.publishEvent(OpeningHoursChangedEvent("service deleted"))
             true
         } catch (e: DataIntegrityViolationException) {
             log.warn("Delete service blocked by dependent data id={} msg={}", id, e.message, e)
@@ -178,6 +184,7 @@ class ServiceService(
         validateOhGroup(groupId)
         repo.deleteServiceGroupLinks(serviceId)
         repo.linkOhGroup(serviceId, groupId)
+        events.publishEvent(OpeningHoursChangedEvent("service group set"))
     }
 
     @Transactional
@@ -185,6 +192,7 @@ class ServiceService(
         if (!repo.existsById(serviceId))
             throw ResponseStatusException(HttpStatus.NOT_FOUND, "Service not found: $serviceId")
         repo.deleteServiceGroupLinks(serviceId)
+        events.publishEvent(OpeningHoursChangedEvent("service group removed"))
     }
 
     private fun validateOhGroup(id: UUID?) {

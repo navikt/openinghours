@@ -13,6 +13,8 @@ import org.junit.jupiter.api.Test
 import org.mockito.ArgumentMatchers
 import org.mockito.BDDMockito.given
 import org.mockito.Mockito
+import org.springframework.transaction.PlatformTransactionManager
+import org.springframework.transaction.support.SimpleTransactionStatus
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
@@ -21,6 +23,8 @@ import java.util.UUID
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 
 // -- Kotlin-safe Mockito argument matcher helpers --------------------------------
 // ArgumentMatchers methods return null at runtime to register the matcher;
@@ -29,6 +33,11 @@ import java.util.concurrent.Executors
 private fun <T> any(): T = ArgumentMatchers.any<T>() ?: null as T
 private fun <T> eq(obj: T): T = ArgumentMatchers.eq(obj) ?: obj
 
+private fun noOpTransactionManager(): PlatformTransactionManager =
+    Mockito.mock(PlatformTransactionManager::class.java).also {
+        given(it.getTransaction(any())).willReturn(SimpleTransactionStatus())
+    }
+
 class OpeningHoursDailyCacheTest {
 
     private val serviceService: ServiceService = Mockito.mock(ServiceService::class.java)
@@ -36,7 +45,7 @@ class OpeningHoursDailyCacheTest {
     // Fixed clock at a known instant so LocalDate.now(clock) is deterministic in tests.
     // 2024-01-15 is NOT a Norwegian public holiday, so redDay logic leaves existing assertions intact.
     private val clock: Clock = Clock.fixed(Instant.parse("2024-01-15T10:00:00Z"), ZoneOffset.UTC)
-    private val cache = OpeningHoursDailyCache(serviceService, evaluator, clock, NorwegianPublicHolidays())
+    private val cache = OpeningHoursDailyCache(serviceService, evaluator, clock, NorwegianPublicHolidays(), noOpTransactionManager())
 
     private val serviceId1 = UUID.randomUUID()
     private val serviceId2 = UUID.randomUUID()
@@ -266,7 +275,7 @@ class OpeningHoursDailyCacheTest {
     @Test
     fun `populate sets redDay true when today is a Norwegian public holiday`() {
         val easterClock = Clock.fixed(Instant.parse("2024-03-31T10:00:00Z"), ZoneOffset.UTC)
-        val cacheOnEaster = OpeningHoursDailyCache(serviceService, evaluator, easterClock, NorwegianPublicHolidays())
+        val cacheOnEaster = OpeningHoursDailyCache(serviceService, evaluator, easterClock, NorwegianPublicHolidays(), noOpTransactionManager())
 
         val nonRedData = OpeningHoursDisplayData(ruleName = "Normal rule", openingHours = "08:00-16:00", redDay = false)
         given(serviceService.getAllServicesForCache()).willReturn(mapOf(serviceId1 to ServiceNameAndGroup("ServiceA", group1)))
@@ -282,7 +291,7 @@ class OpeningHoursDailyCacheTest {
     @Test
     fun `populate keeps redDay true when both rule and holiday agree`() {
         val easterClock = Clock.fixed(Instant.parse("2024-03-31T10:00:00Z"), ZoneOffset.UTC)
-        val cacheOnEaster = OpeningHoursDailyCache(serviceService, evaluator, easterClock, NorwegianPublicHolidays())
+        val cacheOnEaster = OpeningHoursDailyCache(serviceService, evaluator, easterClock, NorwegianPublicHolidays(), noOpTransactionManager())
 
         val redByRule = OpeningHoursDisplayData(ruleName = "Holiday rule", openingHours = "00:00-00:00", redDay = true)
         given(serviceService.getAllServicesForCache()).willReturn(mapOf(serviceId1 to ServiceNameAndGroup("ServiceA", group1)))
@@ -309,7 +318,7 @@ class OpeningHoursDailyCacheTest {
     @Test
     fun `populate sets redDay true on Constitution Day (17 May)`() {
         val constitutionClock = Clock.fixed(Instant.parse("2024-05-17T08:00:00Z"), ZoneOffset.UTC)
-        val cacheOn17May = OpeningHoursDailyCache(serviceService, evaluator, constitutionClock, NorwegianPublicHolidays())
+        val cacheOn17May = OpeningHoursDailyCache(serviceService, evaluator, constitutionClock, NorwegianPublicHolidays(), noOpTransactionManager())
 
         val normalData = OpeningHoursDisplayData(ruleName = "Rule", openingHours = "00:00-00:00", redDay = false)
         given(serviceService.getAllServicesForCache()).willReturn(mapOf(serviceId1 to ServiceNameAndGroup("ServiceA", group1)))
@@ -325,7 +334,7 @@ class OpeningHoursDailyCacheTest {
     @Test
     fun `populate sets redDay true on default display data when today is a public holiday`() {
         val easterClock = Clock.fixed(Instant.parse("2024-03-31T10:00:00Z"), ZoneOffset.UTC)
-        val cacheOnEaster = OpeningHoursDailyCache(serviceService, evaluator, easterClock, NorwegianPublicHolidays())
+        val cacheOnEaster = OpeningHoursDailyCache(serviceService, evaluator, easterClock, NorwegianPublicHolidays(), noOpTransactionManager())
 
         given(serviceService.getAllServicesForCache()).willReturn(mapOf(serviceId1 to ServiceNameAndGroup("ServiceA", group1)))
         given(evaluator.getDisplayData(any(), eq(group1))).willReturn(null)
@@ -356,7 +365,7 @@ class OpeningHoursDailyCacheTest {
     @Test
     fun `populate reuses existing display-data instance when rule already has redDay true on a public holiday`() {
         val easterClock = Clock.fixed(Instant.parse("2024-03-31T10:00:00Z"), ZoneOffset.UTC)
-        val cacheOnEaster = OpeningHoursDailyCache(serviceService, evaluator, easterClock, NorwegianPublicHolidays())
+        val cacheOnEaster = OpeningHoursDailyCache(serviceService, evaluator, easterClock, NorwegianPublicHolidays(), noOpTransactionManager())
 
         val alreadyRedData = OpeningHoursDisplayData(ruleName = "Holiday rule", openingHours = "00:00-00:00", redDay = true)
         given(serviceService.getAllServicesForCache()).willReturn(mapOf(serviceId1 to ServiceNameAndGroup("ServiceA", group1)))
@@ -424,11 +433,44 @@ class OpeningHoursDailyCacheTest {
 
         startLatch.countDown()
         executor.shutdown()
-        val terminated = executor.awaitTermination(5, java.util.concurrent.TimeUnit.SECONDS)
+        val terminated = executor.awaitTermination(5, TimeUnit.SECONDS)
         assertThat(terminated).`as`("Executor should terminate within timeout").isTrue()
 
         assertThat(errors)
             .`as`("No reader should ever observe an empty or partially-populated cache")
             .isEmpty()
+    }
+
+    @Test
+    fun `a rebuild that read older data cannot overwrite a later rebuild`() {
+        val firstReadStarted = CountDownLatch(1)
+        val releaseFirstRead = CountDownLatch(1)
+        val olderSnapshot = mapOf(serviceId1 to ServiceNameAndGroup("Older", null))
+        val newerSnapshot = mapOf(serviceId1 to ServiceNameAndGroup("Newer", null))
+        var reads = 0
+        given(serviceService.getAllServicesForCache()).willAnswer {
+            if (++reads == 1) {
+                firstReadStarted.countDown()
+                releaseFirstRead.await(5, TimeUnit.SECONDS)
+                olderSnapshot
+            } else {
+                newerSnapshot
+            }
+        }
+
+        val first = thread { cache.populate() }
+        assertThat(firstReadStarted.await(5, TimeUnit.SECONDS)).isTrue()
+        val second = thread { cache.populate() }
+
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+        while (second.isAlive && second.state != Thread.State.WAITING && System.nanoTime() < deadline) Thread.sleep(5)
+        assertThat(second.isAlive).`as`("second rebuild must wait for the first to finish").isTrue()
+
+        releaseFirstRead.countDown()
+        first.join(5_000)
+        second.join(5_000)
+
+        assertThat(reads).isEqualTo(2)
+        assertThat(cache.getForService(serviceId1)?.serviceName).isEqualTo("Newer")
     }
 }

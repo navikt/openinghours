@@ -1,5 +1,6 @@
 package no.nav.openinghours.service
 
+import no.nav.openinghours.dailycache.OpeningHoursChangedEvent
 import no.nav.openinghours.model.db.Rule
 import no.nav.openinghours.model.db.RuleRepository
 import no.nav.openinghours.validator.RuleExpiry
@@ -16,6 +17,7 @@ import java.time.LocalDate
 import java.util.*
 import no.nav.openinghours.model.db.OhGroup
 import no.nav.openinghours.model.db.OhGroupRepository
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.dao.DataIntegrityViolationException
 
 @Service
@@ -23,7 +25,8 @@ class RuleService(
     private val repo: RuleRepository,
     private val ohGroupRepo: OhGroupRepository,
     private val validator: RuleValidator,
-    private val clock: Clock
+    private val clock: Clock,
+    private val events: ApplicationEventPublisher
 ) {
     private val log = LoggerFactory.getLogger(RuleService::class.java)
     private val ruleNameUniqueConstraint = "uq_rule_name"
@@ -78,6 +81,7 @@ class RuleService(
 
             repo.saveAndFlush(entity).also {
                 log.info("Successfully upserted opening hours rule with name={}", name)
+                events.publishEvent(OpeningHoursChangedEvent("rule upserted"))
             }
         } catch (e: ResponseStatusException) {
             throw e
@@ -144,6 +148,7 @@ class RuleService(
             repo.deleteById(id)
 
             log.info("Deleted rule id={} and removed from {} parent group(s)", id, affected.size)
+            events.publishEvent(OpeningHoursChangedEvent("rule deleted"))
             true
         } catch (e: Exception) {
             log.error("Delete opening hours failed id={} msg={}", id, e.message, e)
@@ -179,7 +184,9 @@ class RuleService(
                 // redDay is not updated through this API; public-holiday redDay is computed at read time.
             }
 
-            repo.saveAndFlush(entity)
+            repo.saveAndFlush(entity).also {
+                events.publishEvent(OpeningHoursChangedEvent("rule updated"))
+            }
         } catch (e: ResponseStatusException) {
             throw e // Preserve the original HTTP status
         } catch (e: DataIntegrityViolationException) {

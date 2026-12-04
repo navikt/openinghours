@@ -1,5 +1,6 @@
 package no.nav.openinghours.service
 
+import no.nav.openinghours.dailycache.OpeningHoursChangedEvent
 import no.nav.openinghours.model.db.OhGroup
 import no.nav.openinghours.model.db.OhGroupRepository
 import no.nav.openinghours.model.db.RuleRepository
@@ -8,6 +9,7 @@ import no.nav.openinghours.model.db.ServiceOhGroupRepository
 import no.nav.openinghours.model.db.ServiceRepository
 import jakarta.persistence.EntityManager
 import org.slf4j.LoggerFactory
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
@@ -26,7 +28,8 @@ class OhGroupService(
     private val serviceRepository: ServiceRepository,
     private val ruleRepository: RuleRepository,
     private val clock: Clock,
-    private val entityManager: EntityManager
+    private val entityManager: EntityManager,
+    private val events: ApplicationEventPublisher
 ) {
     private val log = LoggerFactory.getLogger(OhGroupService::class.java)
 
@@ -42,10 +45,13 @@ class OhGroupService(
         }
         return try {
             val group = OhGroup.create(name = name, ruleGroupIds = ruleGroupIds)
-            repo.saveAndFlush(group).also { log.info("Saved oh_group name={}", name) }
+            repo.saveAndFlush(group).also {
+                log.info("Saved oh_group name={}", name)
+                events.publishEvent(OpeningHoursChangedEvent("group created"))
+            }
         } catch (e: ResponseStatusException) {
             throw e
-        } catch (e: DataIntegrityViolationException) {
+        } catch (_: DataIntegrityViolationException) {
             throw ResponseStatusException(HttpStatus.CONFLICT, "Group with name '$name' already exists")
         } catch (e: Exception) {
             log.error("Save oh_group failed name={} msg={}", name, e.message, e)
@@ -105,10 +111,13 @@ class OhGroupService(
             group.ruleGroupIds = ruleGroupIds.map { it.toString() }.toTypedArray().ifEmpty { null }
         }
         return try {
-            repo.saveAndFlush(group).also { log.info("Updated oh_group id={}", id) }
+            repo.saveAndFlush(group).also {
+                log.info("Updated oh_group id={}", id)
+                events.publishEvent(OpeningHoursChangedEvent("group updated"))
+            }
         } catch (e: ResponseStatusException) {
             throw e
-        } catch (e: DataIntegrityViolationException) {
+        } catch (_: DataIntegrityViolationException) {
             throw ResponseStatusException(HttpStatus.CONFLICT, "Group with name '${group.name}' already exists")
         } catch (e: Exception) {
             log.error("Update oh_group failed id={} msg={}", id, e.message, e)
@@ -140,7 +149,10 @@ class OhGroupService(
             .ifEmpty { null }
         return try {
             repo.saveAndFlush(parent)
-                .also { log.info("Removed child group {} from oh_group id={}", childGroupId, parentGroupId) }
+                .also {
+                    log.info("Removed child group {} from oh_group id={}", childGroupId, parentGroupId)
+                    events.publishEvent(OpeningHoursChangedEvent("group removed from group"))
+                }
         } catch (e: Exception) {
             log.error(
                 "Remove group from group failed parentGroupId={} childGroupId={} msg={}",
@@ -168,7 +180,10 @@ class OhGroupService(
             .ifEmpty { null }
         return try {
             repo.saveAndFlush(group)
-                .also { log.info("Removed rule {} from oh_group id={}", ruleId, groupId) }
+                .also {
+                    log.info("Removed rule {} from oh_group id={}", ruleId, groupId)
+                    events.publishEvent(OpeningHoursChangedEvent("rule removed from group"))
+                }
         } catch (e: Exception) {
             log.error("Remove rule from group failed groupId={} ruleId={} msg={}", groupId, ruleId, e.message, e)
             throw ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Remove rule from group: ${e.message}", e)
@@ -176,7 +191,9 @@ class OhGroupService(
     }
 
     @Transactional
-    fun delete(id: UUID): Boolean {
+    fun delete(id: UUID): Boolean = deleteGroup(id)
+
+    private fun deleteGroup(id: UUID): Boolean {
         return try {
             if (!repo.existsById(id)) return false
             val idStr = id.toString()
@@ -197,6 +214,7 @@ class OhGroupService(
             repo.deleteById(id)
 
             log.info("Deleted oh_group id={}", id)
+            events.publishEvent(OpeningHoursChangedEvent("group deleted"))
             true
         } catch (e: Exception) {
             log.error("Delete oh_group failed id={} msg={}", id, e.message, e)
@@ -238,7 +256,7 @@ class OhGroupService(
         val group = repo.findByIdForUpdate(id) ?: return false
         entityManager.refresh(group)
         if (!isEmpty(group) || !isOutdated(group)) return false
-        return delete(id)
+        return deleteGroup(id)
     }
 
     private fun isEmpty(group: OhGroup): Boolean = group.ruleGroupUuids.isEmpty()
@@ -259,7 +277,7 @@ class OhGroupService(
             if (id in visited) return false
             visited += id
             onStack += id
-            val children = repo.findById(id).map { it.ruleGroupUuids }.orElse(emptyList())
+            val children = repo.findById(id).orElse(null)?.ruleGroupUuids.orEmpty()
             if (children.any { dfs(it) }) return true
             onStack -= id
             return false
