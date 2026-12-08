@@ -97,7 +97,10 @@ export function useUpsertRule() {
   return useMutation({
     mutationFn: (input: RuleInput) =>
       apiFetch<Rule>(`${BASE}/rule${query(ruleParams(input))}`, { method: 'PUT' }),
-    onSuccess: () => invalidateAdmin(qc),
+    onSuccess: (rule) => {
+      qc.setQueryData(['rule', rule.id], rule);
+      return invalidateAdmin(qc);
+    },
   });
 }
 
