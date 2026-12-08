@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   Alert,
   BodyShort,
   Button,
   Checkbox,
-  ConfirmationPanel,
   HStack,
   Heading,
   Modal,
@@ -35,10 +34,29 @@ import { AppLink } from '../../components/common/AppLink';
 
 const DEFAULT_EXPR = buildRule(EMPTY_FIELDS);
 
+type RuleDraft = {
+  rule: string;
+  header: string | null;
+  text: string | null;
+  onlyShowForNavEmployees: boolean;
+  unstableOpeningHours: boolean;
+};
+
+type RuleFormLocationState = { created?: boolean; copyFrom?: RuleDraft } | null;
+
 export function RuleFormPage() {
   const { ruleId } = useParams();
+  // Ny nøkkel per regel gir et ferskt skjema, slik at en ny regel aldri arver
+  // id-en til regelen som nettopp ble lagret.
+  return <RuleForm key={ruleId ?? 'ny'} ruleId={ruleId} />;
+}
+
+function RuleForm({ ruleId }: { ruleId: string | undefined }) {
   const isNew = ruleId === undefined;
   const navigate = useNavigate();
+  const location = useLocation();
+  const locationState = location.state as RuleFormLocationState;
+  const copyFrom = isNew ? locationState?.copyFrom : undefined;
   const [searchParams] = useSearchParams();
 
   const existing = useRule(ruleId);
@@ -49,15 +67,18 @@ export function RuleFormPage() {
   const remove = useDeleteRule();
 
   const [name, setName] = useState('');
-  const [expr, setExpr] = useState(DEFAULT_EXPR);
-  const [fields, setFields] = useState<RuleFields | null>(EMPTY_FIELDS);
-  const [header, setHeader] = useState('');
-  const [text, setText] = useState('');
-  const [onlyEmployees, setOnlyEmployees] = useState(false);
-  const [unstable, setUnstable] = useState(false);
+  const [expr, setExpr] = useState(copyFrom?.rule ?? DEFAULT_EXPR);
+  const [fields, setFields] = useState<RuleFields | null>(
+    copyFrom ? toFields(copyFrom.rule) : EMPTY_FIELDS,
+  );
+  const [header, setHeader] = useState(copyFrom?.header ?? '');
+  const [text, setText] = useState(copyFrom?.text ?? '');
+  const [onlyEmployees, setOnlyEmployees] = useState(copyFrom?.onlyShowForNavEmployees ?? false);
+  const [unstable, setUnstable] = useState(copyFrom?.unstableOpeningHours ?? false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(searchParams.get('slett') === '1');
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState(!isNew && Boolean(locationState?.created));
+  const [justCreated] = useState(!isNew && Boolean(locationState?.created));
   const [submitted, setSubmitted] = useState(false);
 
   // Fyll skjemaet når regelen er hentet. Kjører bare når id-en endrer seg, slik
@@ -139,7 +160,8 @@ export function RuleFormPage() {
     try {
       if (isNew) {
         const created = await upsert.mutateAsync(payload);
-        navigate(`/admin/regler/${created.id}`, { replace: true });
+        navigate(`/admin/regler/${created.id}`, { replace: true, state: { created: true } });
+        return;
       } else {
         await update.mutateAsync({ id: ruleId, ...payload });
       }
@@ -180,6 +202,32 @@ export function RuleFormPage() {
               ))}
               .
             </>
+          )}
+          {justCreated && (
+            <HStack gap="2" className="oh-ruleform__next">
+              <Button size="small" variant="secondary" as={Link} to="/admin/regler/ny">
+                Ny regel
+              </Button>
+              <Button
+                size="small"
+                variant="secondary"
+                onClick={() =>
+                  navigate('/admin/regler/ny', {
+                    state: {
+                      copyFrom: {
+                        rule: expr,
+                        header: header || null,
+                        text: text || null,
+                        onlyShowForNavEmployees: onlyEmployees,
+                        unstableOpeningHours: unstable,
+                      },
+                    },
+                  })
+                }
+              >
+                Kopier til ny regel
+              </Button>
+            </HStack>
           )}
         </Alert>
       )}
@@ -343,14 +391,15 @@ function ConfirmSaveModal({
     <Modal open={open} onClose={onCancel} header={{ heading: 'Bekreft endringen' }} width="small">
       <Modal.Body>
         {overwriting ? (
-          <ConfirmationPanel
-            checked={understood}
-            onChange={() => setUnderstood(!understood)}
-            label={`Jeg vet at dette overskriver den eksisterende regelen «${name}».`}
-          >
-            En regel med dette navnet finnes allerede. Lagringen erstatter den, og den gamle
-            versjonen kan ikke hentes tilbake.
-          </ConfirmationPanel>
+          <VStack gap="4">
+            <BodyShort>
+              En regel med dette navnet finnes allerede. Lagringen erstatter den, og den gamle
+              versjonen kan ikke hentes tilbake.
+            </BodyShort>
+            <Checkbox checked={understood} onChange={(e) => setUnderstood(e.target.checked)}>
+              Jeg vet at dette overskriver den eksisterende regelen «{name}».
+            </Checkbox>
+          </VStack>
         ) : (
           <BodyShort>
             Regelen brukes i {groupCount} {groupCount === 1 ? 'gruppe' : 'grupper'}. Endringen slår

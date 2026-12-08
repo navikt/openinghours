@@ -44,3 +44,7 @@
     margin-top: var(--ax-space-24, 1.5rem);
   }
 }
+
+.oh-ruleform__next {
+  margin-top: var(--ax-space-8);
+}
