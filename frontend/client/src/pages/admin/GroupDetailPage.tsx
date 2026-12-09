@@ -187,7 +187,7 @@ export function GroupDetailPage() {
               disabled={!dirty}
               loading={update.isPending}
               onClick={async () => {
-                await update.mutateAsync({ id: groupId, name: group.data!.name, ruleGroupIds: members });
+                await update.mutateAsync({ id: groupId, ruleGroupIds: members });
                 setSaved(true);
               }}
             >
