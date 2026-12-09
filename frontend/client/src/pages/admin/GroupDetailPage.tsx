@@ -1,6 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Alert, BodyShort, Button, HStack, Heading, VStack } from '@navikt/ds-react';
+import { PencilIcon } from '@navikt/aksel-icons';
+import {
+  Alert,
+  BodyShort,
+  Button,
+  HStack,
+  Heading,
+  Modal,
+  TextField,
+  VStack,
+} from '@navikt/ds-react';
 import { ApiError } from '../../api/client';
 import {
   useDeleteGroup,
@@ -30,6 +40,7 @@ export function GroupDetailPage() {
   const associations = useGroupAssociations(groupId);
   const update = useUpdateGroup();
   const remove = useDeleteGroup();
+  const rename = useUpdateGroup();
 
   /** Lokal rekkefølge. Lagres først når du trykker «Lagre rekkefølgen». */
   const [members, setMembers] = useState<string[]>([]);
@@ -37,6 +48,8 @@ export function GroupDetailPage() {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [announcement, setAnnouncement] = useState('');
   const [saved, setSaved] = useState(false);
+  const [renameOpen, setRenameOpen] = useState(false);
+  const [newName, setNewName] = useState('');
 
   useEffect(() => {
     if (group.data) setMembers(group.data.ruleGroupIds ?? []);
@@ -100,9 +113,23 @@ export function GroupDetailPage() {
         <BodyShort size="small">
           <AppLink to="/admin/grupper">Tilbake til grupper</AppLink>
         </BodyShort>
-        <Heading level="1" size="large">
-          {group.data.name}
-        </Heading>
+        <HStack gap="2" align="center" wrap>
+          <Heading level="1" size="large">
+            {group.data.name}
+          </Heading>
+          <Button
+            variant="tertiary"
+            size="small"
+            icon={<PencilIcon aria-hidden />}
+            onClick={() => {
+              setNewName(group.data!.name);
+              rename.reset();
+              setRenameOpen(true);
+            }}
+          >
+            Endre navn
+          </Button>
+        </HStack>
         <BodyShort textColor="subtle">
           {members.length} {members.length === 1 ? 'medlem' : 'medlemmer'} · brukt av{' '}
           {serviceCount} {serviceCount === 1 ? 'tjeneste' : 'tjenester'}
@@ -160,7 +187,7 @@ export function GroupDetailPage() {
               disabled={!dirty}
               loading={update.isPending}
               onClick={async () => {
-                await update.mutateAsync({ id: groupId, name: group.data!.name, ruleGroupIds: members });
+                await update.mutateAsync({ id: groupId, ruleGroupIds: members });
                 setSaved(true);
               }}
             >
@@ -184,6 +211,49 @@ export function GroupDetailPage() {
           <GroupTestPanel groupId={groupId} nodes={tree} />
         </aside>
       </div>
+
+      <Modal
+        open={renameOpen}
+        onClose={() => setRenameOpen(false)}
+        header={{ heading: 'Endre navn på gruppen' }}
+        width="small"
+      >
+        <form
+          id="oh-rename-group"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const trimmed = newName.trim();
+            if (trimmed === '' || trimmed === group.data!.name) return;
+            try {
+              await rename.mutateAsync({ id: groupId, name: trimmed });
+              setRenameOpen(false);
+            } catch {
+              // Feilen vises i feltet.
+            }
+          }}
+        >
+          <Modal.Body>
+            <TextField
+              label="Navn på gruppen"
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              error={rename.isError ? (rename.error as ApiError).message : undefined}
+            />
+          </Modal.Body>
+          <Modal.Footer>
+            <Button
+              type="submit"
+              loading={rename.isPending}
+              disabled={newName.trim() === '' || newName.trim() === group.data.name}
+            >
+              Lagre navnet
+            </Button>
+            <Button type="button" variant="tertiary" onClick={() => setRenameOpen(false)}>
+              Avbryt
+            </Button>
+          </Modal.Footer>
+        </form>
+      </Modal>
 
       <AddMemberModal
         open={addKind !== null}
