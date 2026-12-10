@@ -294,7 +294,10 @@ class ServiceControllerTest {
         doNothing().`when`(serviceService).setOhGroup(id, groupId)
 
         mockMvc.put("/api/openinghours/service/$id/oh-group/$groupId")
-            .andExpect { status { isOk() } }
+            .andExpect {
+                status { isNoContent() }
+                content { string("") }
+            }
     }
 
     @Test
@@ -314,7 +317,10 @@ class ServiceControllerTest {
         doNothing().`when`(serviceService).removeOhGroup(id)
 
         mockMvc.delete("/api/openinghours/service/$id/oh-group")
-            .andExpect { status { isOk() } }
+            .andExpect {
+                status { isNoContent() }
+                content { string("") }
+            }
     }
 
     @Test
