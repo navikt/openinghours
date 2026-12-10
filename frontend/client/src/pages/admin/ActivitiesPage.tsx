@@ -1,13 +1,15 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Alert,
   BodyLong,
   BodyShort,
   Button,
+  DatePicker,
   HStack,
   Heading,
   Tag,
   VStack,
+  useDatepicker,
 } from '@navikt/ds-react';
 import { useSearchParams } from 'react-router-dom';
 import type { Activity } from '../../api/types';
@@ -18,7 +20,7 @@ import { EmptyState, ErrorState } from '../../components/common/ErrorState';
 import { useActivitiesRange, useDeleteActivity } from '../../hooks/activities';
 import { useServices, useSession } from '../../hooks/queries';
 import { formatActivityDateTime } from '../../lib/activity';
-import { addDays, todayIso } from '../../lib/date';
+import { addDays, dateToIso, isoToDate, todayIso } from '../../lib/date';
 import './ActivitiesPage.css';
 
 export function ActivitiesPage() {
@@ -114,14 +116,8 @@ function ActivitiesContent() {
       )}
 
       <section className="oh-activities__filters" aria-label="Filtrer aktiviteter">
-        <label>
-          Fra
-          <input type="date" value={from} onChange={(event) => updateDate('fra', event.target.value)} />
-        </label>
-        <label>
-          Til
-          <input type="date" value={to} onChange={(event) => updateDate('til', event.target.value)} />
-        </label>
+        <DateFilter id="oh-activities-from" label="Fra" value={from} onChange={(value) => updateDate('fra', value)} />
+        <DateFilter id="oh-activities-to" label="Til" value={to} onChange={(value) => updateDate('til', value)} />
       </section>
 
       {services.isPending && (
@@ -246,6 +242,34 @@ function ActivitiesContent() {
         />
       )}
     </VStack>
+  );
+}
+
+function DateFilter({
+  id,
+  label,
+  value,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const { datepickerProps, inputProps, setSelected } = useDatepicker({
+    defaultSelected: isoToDate(value),
+    onDateChange: (picked) => picked && onChange(dateToIso(picked)),
+  });
+
+  // URL-en er kilden; `setSelected` er ustabil mellom renders og utelates bevisst.
+  useEffect(() => {
+    setSelected(isoToDate(value));
+  }, [value]);
+
+  return (
+    <DatePicker {...datepickerProps}>
+      <DatePicker.Input {...inputProps} id={id} label={label} />
+    </DatePicker>
   );
 }
 

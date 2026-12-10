@@ -144,7 +144,7 @@ describe('ActivitiesPage', () => {
     renderPage('/admin/aktiviteter?fra=2025-02-01&til=2025-03-01');
 
     const from = (await screen.findByLabelText('Fra')) as HTMLInputElement;
-    expect(from.value).toBe('2025-02-01');
+    expect(from.value).toBe('01.02.2025');
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith(
         '/api/openinghours/activity/range?from=2025-02-01&to=2025-03-01',
@@ -152,7 +152,7 @@ describe('ActivitiesPage', () => {
       );
     });
 
-    fireEvent.change(from, { target: { value: '2025-02-10' } });
+    fireEvent.change(from, { target: { value: '10.02.2025' } });
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith(
         '/api/openinghours/activity/range?from=2025-02-10&to=2025-03-01',

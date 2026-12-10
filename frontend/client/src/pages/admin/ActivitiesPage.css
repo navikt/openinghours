@@ -5,14 +5,12 @@
   align-items: end;
 }
 
-.oh-activities__filters label,
 .oh-activityform__times label {
   display: grid;
   gap: var(--ax-space-4);
   font-weight: var(--ax-font-weight-bold);
 }
 
-.oh-activities__filters input,
 .oh-activityform__times input {
   min-height: var(--ax-space-44);
   min-width: 0;
