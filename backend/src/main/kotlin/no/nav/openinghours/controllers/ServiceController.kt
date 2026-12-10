@@ -80,11 +80,13 @@ class ServiceController(
 
     @Operation(summary = "Set opening-hours group for a service")
     @PutMapping("/{id}/oh-group/{groupId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
     fun setOhGroup(@PathVariable id: UUID, @PathVariable groupId: UUID) =
         service.setOhGroup(id, groupId)
 
     @Operation(summary = "Remove opening-hours group from a service")
     @DeleteMapping("/{id}/oh-group")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
     fun removeOhGroup(@PathVariable id: UUID) = service.removeOhGroup(id)
 
     @Operation(summary = "List opening-hours groups linked to a service")
