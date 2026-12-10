@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import type { Activity, Service } from '../../api/types';
+import { addDays, todayIso } from '../../lib/date';
 import { ActivitiesPage } from './ActivitiesPage';
 
 const ACTIVITY: Activity = {
@@ -144,7 +145,7 @@ describe('ActivitiesPage', () => {
     renderPage('/admin/aktiviteter?fra=2025-02-01&til=2025-03-01');
 
     const from = (await screen.findByLabelText('Fra')) as HTMLInputElement;
-    expect(from.value).toBe('2025-02-01');
+    expect(from.value).toBe('01.02.2025');
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith(
         '/api/openinghours/activity/range?from=2025-02-01&to=2025-03-01',
@@ -152,10 +153,50 @@ describe('ActivitiesPage', () => {
       );
     });
 
-    fireEvent.change(from, { target: { value: '2025-02-10' } });
+    fireEvent.change(from, { target: { value: '10.02.2025' } });
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith(
         '/api/openinghours/activity/range?from=2025-02-10&to=2025-03-01',
+        expect.any(Object),
+      );
+    });
+  });
+
+  it('keeps the typed year intact while a date is entered character by character', async () => {
+    const fetchMock = mockApi({ activities: () => jsonResponse([]) });
+    const user = userEvent.setup();
+    renderPage('/admin/aktiviteter?fra=2025-02-01&til=2025-03-01');
+
+    const from = (await screen.findByLabelText('Fra')) as HTMLInputElement;
+    await user.clear(from);
+    await user.type(from, '10.02.2025');
+
+    expect(from.value).toBe('10.02.2025');
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/openinghours/activity/range?from=2025-02-10&to=2025-03-01',
+        expect.any(Object),
+      );
+    });
+  });
+
+  it.each([
+    ['empty', '?fra=&til='],
+    ['invalid', '?fra=abc&til=2025-02-30'],
+  ])('falls back to the default range for %s URL dates', async (_, query) => {
+    const fetchMock = mockApi({ activities: () => jsonResponse([]) });
+    renderPage(`/admin/aktiviteter${query}`);
+
+    const today = todayIso();
+    const from = addDays(today, -30);
+    const to = addDays(today, 365);
+    const display = (iso: string) => iso.split('-').reverse().join('.');
+
+    expect(((await screen.findByLabelText('Fra')) as HTMLInputElement).value).toBe(display(from));
+    expect((screen.getByLabelText('Til') as HTMLInputElement).value).toBe(display(to));
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        `/api/openinghours/activity/range?from=${from}&to=${to}`,
         expect.any(Object),
       );
     });

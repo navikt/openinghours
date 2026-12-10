@@ -13,6 +13,7 @@ import {
   monthsOfYear,
   shiftMonth,
   shiftMonthKeepingDay,
+  validIsoDate,
   shiftWeek,
   startOfWeek,
   todayIso,
@@ -187,6 +188,20 @@ describe('isoToDate og dateToIso', () => {
   it('overlever et årsskifte ved midnatt', () => {
     expect(dateToIso(isoToDate('2027-01-01'))).toBe('2027-01-01');
   });
+});
+
+describe('validIsoDate', () => {
+  it('godtar ekte kalenderdatoer', () => {
+    expect(validIsoDate('2025-02-28')).toBe('2025-02-28');
+    expect(validIsoDate('2024-02-29')).toBe('2024-02-29');
+  });
+
+  it.each([null, undefined, '', 'abc', '2025-2-1', '01.02.2025', '2025-02-30', '2025-13-01', '2025-02-01T00:00'])(
+    'avviser %j',
+    (value) => {
+      expect(validIsoDate(value)).toBeNull();
+    },
+  );
 });
 
 describe('shiftMonthKeepingDay', () => {

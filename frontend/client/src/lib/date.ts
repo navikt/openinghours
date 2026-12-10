@@ -55,6 +55,12 @@ export function dateToIso(date: Date): string {
   return `${y}-${m}-${d}`;
 }
 
+/** `value` som ISO-dato dersom den er en ekte kalenderdato (`yyyy-MM-dd`), ellers `null`. */
+export function validIsoDate(value: string | null | undefined): string | null {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  return dateToIso(isoToDate(value)) === value ? value : null;
+}
+
 /** Ukedag der 1 = mandag og 7 = søndag, i tråd med regelsyntaksen. */
 export function isoWeekday(dateIso: string): number {
   const dow = new Date(`${dateIso}T00:00:00Z`).getUTCDay();

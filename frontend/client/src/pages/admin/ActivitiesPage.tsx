@@ -1,13 +1,15 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Alert,
   BodyLong,
   BodyShort,
   Button,
+  DatePicker,
   HStack,
   Heading,
   Tag,
   VStack,
+  useDatepicker,
 } from '@navikt/ds-react';
 import { useSearchParams } from 'react-router-dom';
 import type { Activity } from '../../api/types';
@@ -18,7 +20,7 @@ import { EmptyState, ErrorState } from '../../components/common/ErrorState';
 import { useActivitiesRange, useDeleteActivity } from '../../hooks/activities';
 import { useServices, useSession } from '../../hooks/queries';
 import { formatActivityDateTime } from '../../lib/activity';
-import { addDays, todayIso } from '../../lib/date';
+import { addDays, dateToIso, isoToDate, todayIso, validIsoDate } from '../../lib/date';
 import './ActivitiesPage.css';
 
 export function ActivitiesPage() {
@@ -47,8 +49,8 @@ function ActivitiesContent() {
   const [deleting, setDeleting] = useState<Activity | null>(null);
   const [success, setSuccess] = useState('');
   const today = todayIso();
-  const from = searchParams.get('fra') ?? addDays(today, -30);
-  const to = searchParams.get('til') ?? addDays(today, 365);
+  const from = validIsoDate(searchParams.get('fra')) ?? addDays(today, -30);
+  const to = validIsoDate(searchParams.get('til')) ?? addDays(today, 365);
   const activities = useActivitiesRange(from, to);
   const services = useServices();
   const remove = useDeleteActivity();
@@ -114,14 +116,8 @@ function ActivitiesContent() {
       )}
 
       <section className="oh-activities__filters" aria-label="Filtrer aktiviteter">
-        <label>
-          Fra
-          <input type="date" value={from} onChange={(event) => updateDate('fra', event.target.value)} />
-        </label>
-        <label>
-          Til
-          <input type="date" value={to} onChange={(event) => updateDate('til', event.target.value)} />
-        </label>
+        <DateFilter id="oh-activities-from" label="Fra" value={from} onChange={(value) => updateDate('fra', value)} />
+        <DateFilter id="oh-activities-to" label="Til" value={to} onChange={(value) => updateDate('til', value)} />
       </section>
 
       {services.isPending && (
@@ -246,6 +242,40 @@ function ActivitiesContent() {
         />
       )}
     </VStack>
+  );
+}
+
+function DateFilter({
+  id,
+  label,
+  value,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const { datepickerProps, inputProps, selectedDay, setSelected } = useDatepicker({
+    defaultSelected: isoToDate(value),
+    onDateChange: (picked) => picked && onChange(dateToIso(picked)),
+  });
+
+  /*
+   * URL-en er kilden. `setSelected` skriver om feltet, så den hoppes over når
+   * datoen allerede stemmer — ellers ville «10.02.20» blitt utvidet til
+   * «10.02.2020» midt i skrivingen. `setSelected` er ustabil mellom renders og
+   * utelates bevisst fra avhengighetene.
+   */
+  useEffect(() => {
+    if (selectedDay && dateToIso(selectedDay) === value) return;
+    setSelected(isoToDate(value));
+  }, [value]);
+
+  return (
+    <DatePicker {...datepickerProps}>
+      <DatePicker.Input {...inputProps} id={id} label={label} />
+    </DatePicker>
   );
 }
 
