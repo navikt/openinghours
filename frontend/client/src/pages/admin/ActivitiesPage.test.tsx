@@ -182,9 +182,15 @@ describe('ActivitiesPage', () => {
     });
   });
 
-  it.each(['tekst', '10.02.25', '1.02.2025', '10/02/2025', '31.02.2025', ''])(
+  it.each([
+    ['tekst', ''],
+    ['10.02.25', '10.02.25'],
+    ['1022025', '10.22.025'],
+    ['31.02.2025', '31.02.2025'],
+    ['', ''],
+  ])(
     'keeps the active range and explains how to correct %j',
-    async (invalid) => {
+    async (invalid, shown) => {
       const fetchMock = mockApi({ activities: () => jsonResponse([]) });
       renderPage('/admin/aktiviteter?fra=2025-02-01&til=2025-03-01');
 
@@ -195,7 +201,7 @@ describe('ActivitiesPage', () => {
       fireEvent.change(to, { target: { value: invalid } });
       expect(to).not.toHaveAttribute('aria-invalid', 'true');
       fireEvent.blur(to);
-      expect(to).toHaveValue(invalid);
+      expect(to).toHaveValue(shown);
       expect(to).toHaveAccessibleDescription(/Skriv inn en gyldig dato/);
       expect(fetchMock.mock.calls.filter(([url]) => String(url).includes('/activity/range'))).toHaveLength(1);
 
@@ -209,6 +215,38 @@ describe('ActivitiesPage', () => {
       });
     },
   );
+
+  it('inserts the dots while digits are typed and lets backspace remove them', async () => {
+    const fetchMock = mockApi({ activities: () => jsonResponse([]) });
+    const user = userEvent.setup();
+    renderPage('/admin/aktiviteter?fra=2025-02-01&til=2025-03-01');
+
+    const from = (await screen.findByLabelText('Fra')) as HTMLInputElement;
+    await user.clear(from);
+    await user.type(from, '02');
+    expect(from.value).toBe('02.');
+    await user.type(from, '{Backspace}');
+    expect(from.value).toBe('02');
+    await user.type(from, '03');
+    expect(from.value).toBe('02.03.');
+    await user.type(from, '2025');
+    expect(from.value).toBe('02.03.2025');
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/openinghours/activity/range?from=2025-03-02&to=2025-03-01',
+        expect.any(Object),
+      );
+    });
+  });
+
+  it('formats pasted dates with other separators', async () => {
+    mockApi({ activities: () => jsonResponse([]) });
+    renderPage('/admin/aktiviteter?fra=2025-02-01&til=2025-03-01');
+
+    const to = (await screen.findByLabelText('Til')) as HTMLInputElement;
+    fireEvent.change(to, { target: { value: '10/03/2025' } });
+    expect(to.value).toBe('10.03.2025');
+  });
 
   it('lets the calendar replace invalid text and update the range', async () => {
     const fetchMock = mockApi({ activities: () => jsonResponse([]) });

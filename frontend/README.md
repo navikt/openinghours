@@ -130,7 +130,8 @@ hvilket tidsrom de spør om — logikken ligger i `lib/view.ts`.
 ### Aktiviteter
 
 På aktivitetssiden kan du velge filterdatoer i kalenderen eller skrive dem som
-`dd.mm.åååå`, for eksempel `10.02.2026`. En ugyldig dato endrer ikke filteret.
+`dd.mm.åååå`, for eksempel `10.02.2026`. Feltet setter inn punktumene mens du
+skriver sifrene. En ugyldig dato endrer ikke filteret.
 
 Landingssiden har en feed mellom «I dag»-kortet og kalenderen. Den henter
 aktiviteter fra `/api/openinghours/activity/range` for i dag og de neste 30 dagene,

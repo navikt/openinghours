@@ -287,10 +287,12 @@ function DateFilter({
         label={label}
         description="Format: dd.mm.åååå"
         spellCheck={false}
+        inputMode="numeric"
+        maxLength={10}
         setAnchorRef={inputProps.setAnchorRef}
         value={draft ?? inputProps.value}
         onChange={(event) => {
-          const text = event.currentTarget.value;
+          const text = maskDate(event.currentTarget.value, String(draft ?? inputProps.value ?? ''));
           const parts = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(text);
           const iso = parts && validIsoDate(`${parts[3]}-${parts[2]}-${parts[1]}`);
           if (iso) setSelected(isoToDate(iso));
@@ -301,6 +303,16 @@ function DateFilter({
       />
     </DatePicker>
   );
+}
+
+/** Legger inn punktumene i `dd.mm.åååå` mens brukeren skriver, men ikke når hen sletter. */
+function maskDate(next: string, previous: string): string {
+  const digits = next.replace(/\D/g, '').slice(0, 8);
+  const growing = next.length > previous.length;
+  let masked = digits.slice(0, 2);
+  if (digits.length > 2 || (digits.length === 2 && growing)) masked += `.${digits.slice(2, 4)}`;
+  if (digits.length > 4 || (digits.length === 4 && growing)) masked += `.${digits.slice(4)}`;
+  return masked;
 }
 
 function describeServices(
