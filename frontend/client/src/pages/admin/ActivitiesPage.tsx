@@ -256,25 +256,49 @@ function DateFilter({
   value: string;
   onChange: (value: string) => void;
 }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const [showError, setShowError] = useState(false);
   const { datepickerProps, inputProps, selectedDay, setSelected } = useDatepicker({
     defaultSelected: isoToDate(value),
-    onDateChange: (picked) => picked && onChange(dateToIso(picked)),
+    onDateChange: (picked) => {
+      if (!picked) return;
+      setDraft(null);
+      setShowError(false);
+      const iso = dateToIso(picked);
+      if (iso !== value) onChange(iso);
+    },
   });
 
-  /*
-   * URL-en er kilden. `setSelected` skriver om feltet, så den hoppes over når
-   * datoen allerede stemmer — ellers ville «10.02.20» blitt utvidet til
-   * «10.02.2020» midt i skrivingen. `setSelected` er ustabil mellom renders og
-   * utelates bevisst fra avhengighetene.
-   */
   useEffect(() => {
     if (selectedDay && dateToIso(selectedDay) === value) return;
     setSelected(isoToDate(value));
   }, [value]);
 
   return (
-    <DatePicker {...datepickerProps}>
-      <DatePicker.Input {...inputProps} id={id} label={label} />
+    <DatePicker
+      {...datepickerProps}
+      onDayClick={(day) => {
+        setSelected(day);
+        datepickerProps.onClose?.();
+      }}
+    >
+      <DatePicker.Input
+        id={id}
+        label={label}
+        description="Format: dd.mm.åååå"
+        spellCheck={false}
+        setAnchorRef={inputProps.setAnchorRef}
+        value={draft ?? inputProps.value}
+        onChange={(event) => {
+          const text = event.currentTarget.value;
+          const parts = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(text);
+          const iso = parts && validIsoDate(`${parts[3]}-${parts[2]}-${parts[1]}`);
+          if (iso) setSelected(isoToDate(iso));
+          else setDraft(text);
+        }}
+        onBlur={() => setShowError(draft !== null)}
+        error={showError && draft !== null ? 'Skriv inn en gyldig dato, for eksempel 10.02.2026.' : undefined}
+      />
     </DatePicker>
   );
 }
