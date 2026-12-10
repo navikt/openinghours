@@ -239,6 +239,25 @@ describe('ActivitiesPage', () => {
     });
   });
 
+  it.each([
+    [3, '1002.2025'],
+    [6, '10.022025'],
+  ])('keeps an internal dot deleted when backspace is pressed at position %i', async (caret, expected) => {
+    const fetchMock = mockApi({ activities: () => jsonResponse([]) });
+    const user = userEvent.setup();
+    renderPage('/admin/aktiviteter?fra=2025-02-10&til=2025-03-01');
+
+    const from = (await screen.findByLabelText('Fra')) as HTMLInputElement;
+    expect(from.value).toBe('10.02.2025');
+    await screen.findByText('Ingen aktiviteter i perioden');
+
+    await user.type(from, '{Backspace}', { initialSelectionStart: caret, initialSelectionEnd: caret });
+    expect(from.value).toBe(expected);
+    fireEvent.blur(from);
+    expect(from).toHaveAccessibleDescription(/Skriv inn en gyldig dato/);
+    expect(fetchMock.mock.calls.filter(([url]) => String(url).includes('/activity/range'))).toHaveLength(1);
+  });
+
   it('formats pasted dates with other separators', async () => {
     mockApi({ activities: () => jsonResponse([]) });
     renderPage('/admin/aktiviteter?fra=2025-02-01&til=2025-03-01');
