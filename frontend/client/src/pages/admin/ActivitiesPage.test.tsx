@@ -169,9 +169,61 @@ describe('ActivitiesPage', () => {
 
     const from = (await screen.findByLabelText('Fra')) as HTMLInputElement;
     await user.clear(from);
-    await user.type(from, '10.02.2025');
+    await user.type(from, '10.02.202');
+    expect(fetchMock.mock.calls.filter(([url]) => String(url).includes('/activity/range'))).toHaveLength(1);
+    await user.type(from, '5');
 
     expect(from.value).toBe('10.02.2025');
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/openinghours/activity/range?from=2025-02-10&to=2025-03-01',
+        expect.any(Object),
+      );
+    });
+  });
+
+  it.each(['tekst', '10.02.25', '1.02.2025', '10/02/2025', '31.02.2025', ''])(
+    'keeps the active range and explains how to correct %j',
+    async (invalid) => {
+      const fetchMock = mockApi({ activities: () => jsonResponse([]) });
+      renderPage('/admin/aktiviteter?fra=2025-02-01&til=2025-03-01');
+
+      const to = await screen.findByLabelText('Til');
+      expect(to).toHaveAccessibleDescription('Format: dd.mm.åååå');
+      await screen.findByText('Ingen aktiviteter i perioden');
+
+      fireEvent.change(to, { target: { value: invalid } });
+      expect(to).not.toHaveAttribute('aria-invalid', 'true');
+      fireEvent.blur(to);
+      expect(to).toHaveValue(invalid);
+      expect(to).toHaveAccessibleDescription(/Skriv inn en gyldig dato/);
+      expect(fetchMock.mock.calls.filter(([url]) => String(url).includes('/activity/range'))).toHaveLength(1);
+
+      fireEvent.change(to, { target: { value: '10.03.2025' } });
+      expect(to).not.toHaveAttribute('aria-invalid', 'true');
+      await waitFor(() => {
+        expect(fetchMock).toHaveBeenCalledWith(
+          '/api/openinghours/activity/range?from=2025-02-01&to=2025-03-10',
+          expect.any(Object),
+        );
+      });
+    },
+  );
+
+  it('lets the calendar replace invalid text and update the range', async () => {
+    const fetchMock = mockApi({ activities: () => jsonResponse([]) });
+    const user = userEvent.setup();
+    renderPage('/admin/aktiviteter?fra=2025-02-01&til=2025-03-01');
+
+    const from = await screen.findByLabelText('Fra');
+    fireEvent.change(from, { target: { value: '10.02.25' } });
+    fireEvent.blur(from);
+    const filters = screen.getByRole('region', { name: 'Filtrer aktiviteter' });
+    await user.click(within(filters).getAllByRole('button', { name: 'Åpne datovelger' })[0]);
+    await user.click(await screen.findByRole('button', { name: 'mandag 10' }));
+
+    expect(from).toHaveValue('10.02.2025');
+    expect(from).not.toHaveAttribute('aria-invalid', 'true');
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith(
         '/api/openinghours/activity/range?from=2025-02-10&to=2025-03-01',
