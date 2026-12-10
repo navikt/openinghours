@@ -162,6 +162,24 @@ describe('ActivitiesPage', () => {
     });
   });
 
+  it('keeps the typed year intact while a date is entered character by character', async () => {
+    const fetchMock = mockApi({ activities: () => jsonResponse([]) });
+    const user = userEvent.setup();
+    renderPage('/admin/aktiviteter?fra=2025-02-01&til=2025-03-01');
+
+    const from = (await screen.findByLabelText('Fra')) as HTMLInputElement;
+    await user.clear(from);
+    await user.type(from, '10.02.2025');
+
+    expect(from.value).toBe('10.02.2025');
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/openinghours/activity/range?from=2025-02-10&to=2025-03-01',
+        expect.any(Object),
+      );
+    });
+  });
+
   it.each([
     ['empty', '?fra=&til='],
     ['invalid', '?fra=abc&til=2025-02-30'],

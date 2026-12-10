@@ -256,13 +256,19 @@ function DateFilter({
   value: string;
   onChange: (value: string) => void;
 }) {
-  const { datepickerProps, inputProps, setSelected } = useDatepicker({
+  const { datepickerProps, inputProps, selectedDay, setSelected } = useDatepicker({
     defaultSelected: isoToDate(value),
     onDateChange: (picked) => picked && onChange(dateToIso(picked)),
   });
 
-  // URL-en er kilden; `setSelected` er ustabil mellom renders og utelates bevisst.
+  /*
+   * URL-en er kilden. `setSelected` skriver om feltet, så den hoppes over når
+   * datoen allerede stemmer — ellers ville «10.02.20» blitt utvidet til
+   * «10.02.2020» midt i skrivingen. `setSelected` er ustabil mellom renders og
+   * utelates bevisst fra avhengighetene.
+   */
   useEffect(() => {
+    if (selectedDay && dateToIso(selectedDay) === value) return;
     setSelected(isoToDate(value));
   }, [value]);
 
