@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import type { Activity, Service } from '../../api/types';
+import { addDays, todayIso } from '../../lib/date';
 import { ActivitiesPage } from './ActivitiesPage';
 
 const ACTIVITY: Activity = {
@@ -156,6 +157,28 @@ describe('ActivitiesPage', () => {
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith(
         '/api/openinghours/activity/range?from=2025-02-10&to=2025-03-01',
+        expect.any(Object),
+      );
+    });
+  });
+
+  it.each([
+    ['empty', '?fra=&til='],
+    ['invalid', '?fra=abc&til=2025-02-30'],
+  ])('falls back to the default range for %s URL dates', async (_, query) => {
+    const fetchMock = mockApi({ activities: () => jsonResponse([]) });
+    renderPage(`/admin/aktiviteter${query}`);
+
+    const today = todayIso();
+    const from = addDays(today, -30);
+    const to = addDays(today, 365);
+    const display = (iso: string) => iso.split('-').reverse().join('.');
+
+    expect(((await screen.findByLabelText('Fra')) as HTMLInputElement).value).toBe(display(from));
+    expect((screen.getByLabelText('Til') as HTMLInputElement).value).toBe(display(to));
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        `/api/openinghours/activity/range?from=${from}&to=${to}`,
         expect.any(Object),
       );
     });
