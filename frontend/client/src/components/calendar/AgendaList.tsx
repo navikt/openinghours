@@ -31,7 +31,7 @@ export function AgendaList({ days, today, nowIsOpen, onSelect }: Props) {
           <li key={day.date}>
             <button
               type="button"
-              className={`oh-agenda__row oh-agenda__row--${status.kind}`}
+              className={`oh-agenda__row oh-agenda__row--${status.kind}${status.redDay ? ' oh-agenda__row--redDay' : ''}`}
               onClick={() => onSelect(day.date)}
               aria-label={`${statusAriaLabel(day, status)}${isToday ? ', i dag' : ''}`}
             >
