@@ -4,15 +4,20 @@
   border-radius: 4px;
   background: var(--ax-bg-neutral-moderate);
   font-family: 'Roboto Mono', ui-monospace, monospace;
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   white-space: nowrap;
 }
 
 .oh-rules__sentence {
   display: block;
-  margin-top: 2px;
-  font-size: 0.8125rem;
-  color: var(--ax-text-neutral-subtle);
+  margin-bottom: 4px;
+}
+
+.oh-rules__pos {
+  width: 1%;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .oh-rules__changed {
