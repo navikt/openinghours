@@ -87,6 +87,19 @@ describe('RulesPage', () => {
     expect(screen.getByText('1 seksjon traff filteret')).toBeInTheDocument();
   });
 
+  it('åpner treffene igjen når filteret endres etter «Lukk alle»', async () => {
+    renderPage();
+    const search = await screen.findByLabelText('Søk i navn og uttrykk');
+    await userEvent.type(search, 'hverdag');
+    expect(screen.getAllByRole('table')).toHaveLength(3);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Lukk alle' }));
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+
+    await userEvent.type(search, 'er');
+    expect(screen.getAllByRole('table')).toHaveLength(3);
+  });
+
   it('kan åpne og lukke alle seksjonene', async () => {
     renderPage();
     await userEvent.click(await screen.findByRole('button', { name: 'Åpne alle' }));

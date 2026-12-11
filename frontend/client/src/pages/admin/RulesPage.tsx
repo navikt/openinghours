@@ -35,7 +35,7 @@ export function RulesPage() {
   /*
    * «Åpne alle»/«Lukk alle» overstyrer standarden til neste filterendring.
    * Kortene styrer selv åpningen etterpå; `generation` i nøkkelen tvinger dem
-   * til å lese `defaultOpen` på nytt når knappen trykkes.
+   * til å lese `defaultOpen` på nytt når knappen trykkes eller filteret endres.
    */
   const [allOpen, setAllOpen] = useState<boolean | null>(null);
   const [generation, setGeneration] = useState(0);
@@ -66,7 +66,10 @@ export function RulesPage() {
 
   const filtered = search.trim() !== '' || flag !== 'alle';
   const defaultOpen = allOpen ?? filtered;
-  const resetOpen = () => setAllOpen(null);
+  const resetOpen = () => {
+    setAllOpen(null);
+    setGeneration((g) => g + 1);
+  };
   const toggleAll = () => {
     setAllOpen(!defaultOpen);
     setGeneration((g) => g + 1);
