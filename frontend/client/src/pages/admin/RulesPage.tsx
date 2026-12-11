@@ -3,6 +3,8 @@ import { Link, useSearchParams } from 'react-router-dom';
 import {
   BodyShort,
   Button,
+  Detail,
+  ExpansionCard,
   HStack,
   Heading,
   Search,
@@ -11,28 +13,18 @@ import {
   Tag,
   VStack,
 } from '@navikt/ds-react';
-import type { OhGroup, Rule } from '../../api/types';
+import type { Rule } from '../../api/types';
 import { useGroups, useRules } from '../../hooks/admin';
 import { DelayedLoader } from '../../components/common/DelayedLoader';
 import { ErrorState, EmptyState } from '../../components/common/ErrorState';
 import { formatRule } from '../../lib/rule';
 import { formatTimestamp } from '../../lib/date';
 import { validateRule } from '../../lib/validate';
+import { groupRules, type RuleEntry, type RuleSection } from '../../lib/ruleSections';
 import './RulesPage.css';
 import { AppLink } from '../../components/common/AppLink';
 
 type Flag = 'alle' | 'ansatte' | 'ustabil' | 'ubrukt' | 'ugyldig';
-
-/** Hvor mange grupper bruker hver regel? Gruppene bærer koblingen selv. */
-function usageCount(groups: OhGroup[]): Map<string, number> {
-  const counts = new Map<string, number>();
-  for (const group of groups) {
-    for (const id of group.ruleGroupIds ?? []) {
-      counts.set(id, (counts.get(id) ?? 0) + 1);
-    }
-  }
-  return counts;
-}
 
 export function RulesPage() {
   const rules = useRules();
@@ -40,28 +32,45 @@ export function RulesPage() {
   const [params, setParams] = useSearchParams();
   const [search, setSearch] = useState('');
   const flag = (params.get('flagg') as Flag) ?? 'alle';
+  /*
+   * «Åpne alle»/«Lukk alle» overstyrer standarden til neste filterendring.
+   * Kortene styrer selv åpningen etterpå; `generation` i nøkkelen tvinger dem
+   * til å lese `defaultOpen` på nytt når knappen trykkes.
+   */
+  const [allOpen, setAllOpen] = useState<boolean | null>(null);
+  const [generation, setGeneration] = useState(0);
 
-  const counts = useMemo(() => usageCount(groups.data ?? []), [groups.data]);
-
-  const visible = useMemo(() => {
+  const sections = useMemo(() => {
     const needle = search.trim().toLowerCase();
-    return (rules.data ?? [])
-      .filter((rule) => {
-        if (needle && !`${rule.name} ${rule.rule}`.toLowerCase().includes(needle)) return false;
-        if (flag === 'ansatte') return rule.onlyShowForNavEmployees;
-        if (flag === 'ustabil') return rule.unstableOpeningHours;
-        if (flag === 'ubrukt') return (counts.get(rule.id) ?? 0) === 0;
-        if (flag === 'ugyldig') return validateRule(rule.rule) !== null;
-        return true;
-      })
-      // Sist endret øverst: den som leter etter en fersk endring finner den først.
-      .sort((a, b) => (b.updatedAt ?? b.createdAt).localeCompare(a.updatedAt ?? a.createdAt));
-  }, [rules.data, search, flag, counts]);
+    const matches = (entry: RuleEntry, inUse: boolean) => {
+      const { rule } = entry;
+      if (needle && !`${rule.name} ${rule.rule}`.toLowerCase().includes(needle)) return false;
+      if (flag === 'ansatte') return rule.onlyShowForNavEmployees;
+      if (flag === 'ustabil') return rule.unstableOpeningHours;
+      if (flag === 'ubrukt') return !inUse;
+      if (flag === 'ugyldig') return validateRule(rule.rule) !== null;
+      return true;
+    };
+    return groupRules(rules.data ?? [], groups.data ?? [])
+      .map((section) => ({
+        ...section,
+        entries: section.entries.filter((entry) => matches(entry, section.group !== null)),
+      }))
+      .filter((section) => section.entries.length > 0);
+  }, [rules.data, groups.data, search, flag]);
 
   if (rules.isPending || groups.isPending) return <DelayedLoader />;
   if (rules.isError) {
     return <ErrorState message="Vi klarte ikke å hente reglene." onRetry={() => rules.refetch()} />;
   }
+
+  const filtered = search.trim() !== '' || flag !== 'alle';
+  const defaultOpen = allOpen ?? (filtered || sections.length <= 2);
+  const resetOpen = () => setAllOpen(null);
+  const toggleAll = () => {
+    setAllOpen(!defaultOpen);
+    setGeneration((g) => g + 1);
+  };
 
   return (
     <VStack gap="5">
@@ -71,8 +80,8 @@ export function RulesPage() {
             Regler
           </Heading>
           <BodyShort textColor="subtle">
-            {rules.data.length} {rules.data.length === 1 ? 'regel' : 'regler'} · en regel kan brukes
-            i flere grupper
+            {rules.data.length} {rules.data.length === 1 ? 'regel' : 'regler'}, sortert etter
+            gruppene som bruker dem · en regel kan brukes i flere grupper
           </BodyShort>
         </div>
         <Button as={Link} to="/admin/regler/ny">
@@ -86,8 +95,14 @@ export function RulesPage() {
           size="small"
           variant="simple"
           value={search}
-          onChange={setSearch}
-          onClear={() => setSearch('')}
+          onChange={(value) => {
+            setSearch(value);
+            resetOpen();
+          }}
+          onClear={() => {
+            setSearch('');
+            resetOpen();
+          }}
         />
         <Select
           label="Flagg"
@@ -98,6 +113,7 @@ export function RulesPage() {
             if (e.target.value === 'alle') next.delete('flagg');
             else next.set('flagg', e.target.value);
             setParams(next, { replace: true });
+            resetOpen();
           }}
         >
           <option value="alle">Alle regler</option>
@@ -108,95 +124,152 @@ export function RulesPage() {
         </Select>
       </HStack>
 
-      {visible.length === 0 ? (
+      {sections.length === 0 ? (
         <EmptyState
           title="Ingen regler traff filteret"
           description="Prøv et annet søkeord, eller velg «Alle regler» i flaggfilteret."
         />
       ) : (
-        <Table size="small" className="oh-rules">
-          <Table.Header>
-            <Table.Row>
-              <Table.HeaderCell scope="col">Navn</Table.HeaderCell>
-              <Table.HeaderCell scope="col">Regeluttrykk</Table.HeaderCell>
-              <Table.HeaderCell scope="col">Flagg</Table.HeaderCell>
-              <Table.HeaderCell scope="col">Brukt i</Table.HeaderCell>
-              <Table.HeaderCell scope="col">Sist endret</Table.HeaderCell>
-              <Table.HeaderCell scope="col">
-                <span className="oh-sr-only">Handlinger</span>
-              </Table.HeaderCell>
-            </Table.Row>
-          </Table.Header>
-          <Table.Body>
-            {visible.map((rule) => (
-              <RuleRow key={rule.id} rule={rule} usedIn={counts.get(rule.id) ?? 0} />
-            ))}
-          </Table.Body>
-        </Table>
+        <VStack gap="3">
+          <HStack justify="space-between" align="center" wrap gap="2">
+            <BodyShort size="small" textColor="subtle" aria-live="polite">
+              {sections.length} {sections.length === 1 ? 'seksjon' : 'seksjoner'}
+              {filtered ? ' traff filteret' : ''}
+            </BodyShort>
+            <Button variant="tertiary" size="small" onClick={toggleAll}>
+              {defaultOpen ? 'Lukk alle' : 'Åpne alle'}
+            </Button>
+          </HStack>
+          {sections.map((section) => (
+            <RuleSectionCard
+              key={`${section.group?.id ?? 'ubrukt'}-${filtered}-${generation}`}
+              section={section}
+              defaultOpen={defaultOpen}
+            />
+          ))}
+        </VStack>
       )}
     </VStack>
   );
 }
 
-function RuleRow({ rule, usedIn }: { rule: Rule; usedIn: number }) {
+function sectionSummary(entries: RuleEntry[]): string {
+  const invalid = entries.filter((e) => validateRule(e.rule.rule) !== null).length;
+  const unstable = entries.filter((e) => e.rule.unstableOpeningHours).length;
+  const parts = [`${entries.length} ${entries.length === 1 ? 'regel' : 'regler'}`];
+  if (invalid > 0) parts.push(`${invalid} ugyldig${invalid === 1 ? '' : 'e'}`);
+  if (unstable > 0) parts.push(`${unstable} ustabil${unstable === 1 ? '' : 'e'}`);
+  return parts.join(' · ');
+}
+
+function RuleSectionCard({ section, defaultOpen }: { section: RuleSection; defaultOpen: boolean }) {
+  const { group, entries } = section;
+  const title = group?.name ?? 'Ikke i bruk';
+
+  return (
+    <ExpansionCard size="small" aria-label={title} defaultOpen={defaultOpen}>
+      <ExpansionCard.Header>
+        <ExpansionCard.Title size="small">{title}</ExpansionCard.Title>
+        <ExpansionCard.Description>
+          {group
+            ? `${sectionSummary(entries)} · i prioritert rekkefølge`
+            : `${sectionSummary(entries)} · ingen gruppe bruker disse reglene`}
+        </ExpansionCard.Description>
+      </ExpansionCard.Header>
+      <ExpansionCard.Content>
+        <VStack gap="3">
+          {group && (
+            <AppLink to={`/admin/grupper/${group.id}`}>Gå til gruppen {group.name}</AppLink>
+          )}
+          <Table size="small" className="oh-rules">
+            <Table.Header>
+              <Table.Row>
+                {group && (
+                  <Table.HeaderCell scope="col" className="oh-rules__pos">
+                    Prioritet
+                  </Table.HeaderCell>
+                )}
+                <Table.HeaderCell scope="col">Regel</Table.HeaderCell>
+                <Table.HeaderCell scope="col">Gjelder</Table.HeaderCell>
+                <Table.HeaderCell scope="col">Flagg</Table.HeaderCell>
+                <Table.HeaderCell scope="col">Sist endret</Table.HeaderCell>
+                <Table.HeaderCell scope="col">
+                  <span className="oh-sr-only">Handlinger</span>
+                </Table.HeaderCell>
+              </Table.Row>
+            </Table.Header>
+            <Table.Body>
+              {entries.map((entry) => (
+                <RuleRow key={entry.rule.id} entry={entry} showPosition={group !== null} />
+              ))}
+            </Table.Body>
+          </Table>
+        </VStack>
+      </ExpansionCard.Content>
+    </ExpansionCard>
+  );
+}
+
+function RuleRow({ entry, showPosition }: { entry: RuleEntry; showPosition: boolean }) {
+  const { rule, position, otherGroups } = entry;
   const error = validateRule(rule.rule);
 
   return (
     <Table.Row>
+      {showPosition && <Table.DataCell className="oh-rules__pos">{position}</Table.DataCell>}
       <Table.DataCell>
         <AppLink to={`/admin/regler/${rule.id}`}>{rule.name}</AppLink>
-      </Table.DataCell>
-      <Table.DataCell>
-        <code className="oh-rules__expr">{rule.rule}</code>
-        <span className="oh-rules__sentence">{error ? error.message : formatRule(rule.rule)}</span>
-      </Table.DataCell>
-      <Table.DataCell>
-        <HStack gap="1" wrap>
-          {/* Rød dag settes aldri av skrive-endepunktene, men eldre rader kan ha
-              flagget satt i databasen. Vi viser det når det finnes. */}
-          {rule.redDay && (
-            <Tag size="small" variant="alt1">
-              Rød dag
-            </Tag>
-          )}
-          {rule.onlyShowForNavEmployees && (
-            <Tag size="small" variant="alt3">
-              Kun for Nav-ansatte
-            </Tag>
-          )}
-          {rule.unstableOpeningHours && (
-            <Tag size="small" variant="warning">
-              Ustabil
-            </Tag>
-          )}
-          {usedIn === 0 && (
-            <Tag size="small" variant="neutral">
-              Ikke i bruk
-            </Tag>
-          )}
-          {error && (
-            <Tag size="small" variant="error">
-              Ugyldig uttrykk
-            </Tag>
-          )}
-        </HStack>
-      </Table.DataCell>
-      <Table.DataCell>
-        {usedIn === 0 ? (
-          <span className="oh-warning-text">Ikke i bruk</span>
-        ) : (
-          `${usedIn} ${usedIn === 1 ? 'gruppe' : 'grupper'}`
+        {otherGroups.length > 0 && (
+          <Detail textColor="subtle">
+            Også i {otherGroups.map((g) => g.name).join(', ')}
+          </Detail>
         )}
+      </Table.DataCell>
+      <Table.DataCell>
+        <span className="oh-rules__sentence">{error ? error.message : formatRule(rule.rule)}</span>
+        <code className="oh-rules__expr">{rule.rule}</code>
+      </Table.DataCell>
+      <Table.DataCell>
+        <RuleFlags rule={rule} invalid={error !== null} />
       </Table.DataCell>
       <Table.DataCell>
         <span className="oh-rules__changed">{formatTimestamp(rule.updatedAt ?? rule.createdAt)}</span>
       </Table.DataCell>
       <Table.DataCell>
-        <VStack gap="1">
+        <HStack gap="3" wrap={false}>
           <AppLink to={`/admin/regler/${rule.id}`}>Rediger</AppLink>
           <AppLink to={`/admin/regler/${rule.id}?slett=1`}>Slett</AppLink>
-        </VStack>
+        </HStack>
       </Table.DataCell>
     </Table.Row>
+  );
+}
+
+function RuleFlags({ rule, invalid }: { rule: Rule; invalid: boolean }) {
+  return (
+    <HStack gap="1" wrap>
+      {/* Rød dag settes aldri av skrive-endepunktene, men eldre rader kan ha
+          flagget satt i databasen. Vi viser det når det finnes. */}
+      {rule.redDay && (
+        <Tag size="small" variant="alt1">
+          Rød dag
+        </Tag>
+      )}
+      {rule.onlyShowForNavEmployees && (
+        <Tag size="small" variant="alt3">
+          Kun for Nav-ansatte
+        </Tag>
+      )}
+      {rule.unstableOpeningHours && (
+        <Tag size="small" variant="warning">
+          Ustabil
+        </Tag>
+      )}
+      {invalid && (
+        <Tag size="small" variant="error">
+          Ugyldig uttrykk
+        </Tag>
+      )}
+    </HStack>
   );
 }
