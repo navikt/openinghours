@@ -31,12 +31,12 @@ const GROUPS = [
   { id: 'g3', name: 'Pensjon', ruleGroupIds: ['r1'] },
 ];
 
-function renderPage() {
+function renderPage(rules: unknown[] = RULES, groups: unknown[] = GROUPS) {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
-      const body = url.endsWith('/rule') ? RULES : url.endsWith('/group') ? GROUPS : {};
+      const body = url.endsWith('/rule') ? rules : url.endsWith('/group') ? groups : {};
       return new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } });
     }),
   );
@@ -59,6 +59,13 @@ describe('RulesPage', () => {
     expect(toggles).toHaveLength(4);
     expect(screen.getByRole('heading', { name: 'Ikke i bruk' })).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+
+  it('holder seksjonene lukket uten filter, også når det bare er én', async () => {
+    renderPage([RULES[0]], [GROUPS[0]]);
+    expect(await screen.findByRole('heading', { name: 'Infotrygd' })).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Åpne alle' })).toBeInTheDocument();
   });
 
   it('viser reglene i gruppens prioriterte rekkefølge når seksjonen åpnes', async () => {

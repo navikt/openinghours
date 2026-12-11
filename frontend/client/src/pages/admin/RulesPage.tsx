@@ -65,7 +65,7 @@ export function RulesPage() {
   }
 
   const filtered = search.trim() !== '' || flag !== 'alle';
-  const defaultOpen = allOpen ?? (filtered || sections.length <= 2);
+  const defaultOpen = allOpen ?? filtered;
   const resetOpen = () => setAllOpen(null);
   const toggleAll = () => {
     setAllOpen(!defaultOpen);
