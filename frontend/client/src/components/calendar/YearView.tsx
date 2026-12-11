@@ -47,6 +47,7 @@ export function YearView({ year, days, today, selected, onSelect }: Props) {
                   className={[
                     'oh-year__day',
                     `oh-year__day--${kind}`,
+                    status?.redDay ? 'oh-year__day--redDay' : '',
                     date === today ? 'oh-year__day--today' : '',
                     date === selected ? 'oh-year__day--selected' : '',
                   ]

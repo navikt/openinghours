@@ -58,6 +58,7 @@ export function WeekView({
                 data-date={date}
                 className={[
                   'oh-week__row',
+                  status?.redDay ? 'oh-week__row--redDay' : '',
                   isToday ? 'oh-week__row--today' : '',
                   selected === date ? 'oh-week__row--selected' : '',
                 ]
@@ -90,7 +91,11 @@ export function WeekView({
                         <StatusBadge kind={status.kind} label={status.label} size="small" decorative />
                         {status.unstable && <UnstableMark />}
                         {status.detail && (
-                          <Detail as="span" textColor="subtle">
+                          <Detail
+                            as="span"
+                            textColor={status.redDay ? undefined : 'subtle'}
+                            className={status.redDay ? 'oh-week__holiday' : undefined}
+                          >
                             {status.detail}
                           </Detail>
                         )}

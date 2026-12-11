@@ -64,24 +64,27 @@ describe('deriveStatus', () => {
     const status = deriveStatus(
       day({ date: '2026-05-17', redDay: true, openingTime: '00:00', closingTime: '00:00' }),
     );
-    expect(status.kind).toBe('redDay');
+    expect(status.kind).toBe('closed');
+    expect(status.redDay).toBe(true);
     expect(status.holiday).toBe('Grunnlovsdagen');
-    expect(status.detail).toBe('Grunnlovsdagen · stengt');
+    expect(status.detail).toBe('Rød dag · Grunnlovsdagen');
   });
 
-  it('faller tilbake til åpningstiden når rød dag ikke er en offisiell helligdag', () => {
+  it('faller tilbake til «Rød dag» når datoen ikke er en offisiell helligdag', () => {
     const status = deriveStatus(day({ date: '2026-05-12', redDay: true }));
-    expect(status.kind).toBe('redDay');
+    expect(status.redDay).toBe(true);
     expect(status.holiday).toBeNull();
-    expect(status.detail).toBe('Åpen 08:00–15:30');
+    expect(status.detail).toBe('Rød dag');
   });
 
-  it('følger tjenestens regler når den er åpen på en rød dag', () => {
+  it('bruker tjenestens regler for åpningstiden på en rød dag', () => {
     const status = deriveStatus(
-      day({ date: '2027-03-25', redDay: true, openingTime: '06:00', closingTime: '21:00' }),
+      day({ date: '2026-12-25', redDay: true, openingTime: '06:00', closingTime: '21:00' }),
     );
-    expect(status.kind).toBe('redDay');
-    expect(status.detail).toBe('Skjærtorsdag · åpen 06:00–21:00');
+    expect(status.kind).toBe('open');
+    expect(status.label).toBe('Åpen 06:00–21:00');
+    expect(status.redDay).toBe(true);
+    expect(status.detail).toBe('Rød dag · Første juledag');
     expect(status.intervals).toEqual([{ from: 360, to: 1260 }]);
   });
 
@@ -89,9 +92,14 @@ describe('deriveStatus', () => {
     const status = deriveStatus(
       day({ date: '2026-05-17', redDay: true, openingTime: '00:00', closingTime: '23:59' }),
     );
-    expect(status.kind).toBe('redDay');
+    expect(status.kind).toBe('open');
+    expect(status.label).toBe('Døgnåpen');
     expect(status.allDay).toBe(true);
-    expect(status.detail).toBe('Grunnlovsdagen · døgnåpen');
+    expect(status.redDay).toBe(true);
+  });
+
+  it('markerer ikke vanlige dager som røde', () => {
+    expect(deriveStatus(day()).redDay).toBe(false);
   });
 
   it('regner en dag uten gjeldende regel som døgnåpen', () => {
@@ -107,6 +115,7 @@ describe('deriveStatus', () => {
   it('lar maskering gå foran alt annet', () => {
     const status = deriveStatus(day({ masked: true, redDay: true, warningMessage: 'x' }));
     expect(status.kind).toBe('masked');
+    expect(status.redDay).toBe(false);
     expect(status.intervals).toEqual([]);
   });
 });
@@ -125,9 +134,9 @@ describe('statusAriaLabel', () => {
   });
 
   it('leser opp åpningstiden på en åpen rød dag', () => {
-    const d = day({ date: '2027-03-25', redDay: true, openingTime: '06:00', closingTime: '21:00' });
+    const d = day({ date: '2026-12-25', redDay: true, openingTime: '06:00', closingTime: '21:00' });
     expect(statusAriaLabel(d, deriveStatus(d))).toBe(
-      'torsdag 25. mars 2027, rød dag, skjærtorsdag, åpen 06:00 til 21:00',
+      'fredag 25. desember 2026, åpen 06:00 til 21:00, rød dag, første juledag',
     );
   });
 });

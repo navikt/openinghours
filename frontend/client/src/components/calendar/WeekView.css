@@ -53,6 +53,16 @@
   outline-offset: 2px;
 }
 
+.oh-week__row--redDay,
+.oh-week__row--redDay:hover {
+  background: var(--ax-bg-danger-soft);
+}
+
+.oh-week__holiday {
+  color: var(--ax-text-danger);
+  font-weight: 600;
+}
+
 .oh-week__row--today {
   border-color: var(--ax-border-accent);
   border-width: 2px;

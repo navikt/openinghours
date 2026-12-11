@@ -45,6 +45,7 @@ export function DayCell({
   const classes = [
     'oh-day',
     status ? `oh-day--${status.kind}` : 'oh-day--loading',
+    status?.redDay && 'oh-day--redDay',
     isToday && 'oh-day--today',
     selected && 'oh-day--selected',
   ]

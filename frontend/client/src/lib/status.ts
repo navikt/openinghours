@@ -26,6 +26,11 @@ export interface DayStatus {
   /** Navnet på helligdagen, når datoen er en offisiell rød dag. */
   holiday: string | null;
   /**
+   * Dagen er rød. Det er en markering, ikke en åpningstid: `kind`, `label` og
+   * `intervals` kommer fortsatt fra tjenestens regler.
+   */
+  redDay: boolean;
+  /**
    * Fagansvarlig har flagget perioden som ustabil.
    *
    * Dette er ikke en egen status, men et tillegg til den: en dag kan være både
@@ -74,10 +79,17 @@ export function deriveStatus(day: QueryResponse): DayStatus {
    * men hvor mye åpningstiden kan stoles på. Derfor settes flagget ett sted her,
    * framfor å gjentas i hver av grenene under.
    */
-  return { ...baseStatus(day), unstable: day.unstableOpeningHours };
+  const base = baseStatus(day);
+  const redDay = day.redDay && base.kind !== 'masked';
+  return {
+    ...base,
+    detail: redDay ? (base.holiday ? `Rød dag · ${base.holiday}` : 'Rød dag') : base.detail,
+    redDay,
+    unstable: day.unstableOpeningHours,
+  };
 }
 
-function baseStatus(day: QueryResponse): Omit<DayStatus, 'unstable'> {
+function baseStatus(day: QueryResponse): Omit<DayStatus, 'unstable' | 'redDay'> {
   const holiday = day.redDay ? holidayName(day.date) : null;
   const intervals = toIntervals(day);
   const hours = `${trimSeconds(day.openingTime)}-${trimSeconds(day.closingTime)}`;
@@ -109,26 +121,6 @@ function baseStatus(day: QueryResponse): Omit<DayStatus, 'unstable'> {
    * tjenestene den beskriver. Manglende oppsett er en administrasjonssak, og
    * fanges opp av `lib/health.ts` under /admin.
    */
-
-  /*
-   * Rød dag er en markering, ikke en åpningstid. Tjenestens regler avgjør om
-   * den er åpen, så detaljlinjen viser det samme som en vanlig dag ville gjort.
-   */
-  if (day.redDay) {
-    const hoursText = allDay
-      ? 'døgnåpen'
-      : intervals.length === 0
-        ? 'stengt'
-        : `åpen ${fmt(intervals[0].from)}–${fmt(intervals[intervals.length - 1].to)}`;
-    return {
-      kind: 'redDay',
-      label: 'Rød dag',
-      detail: holiday ? `${holiday} · ${hoursText}` : capitalize(hoursText),
-      intervals: allDay ? [] : intervals,
-      allDay,
-      holiday,
-    };
-  }
 
   if (allDay) {
     return { kind: 'open', label: 'Døgnåpen', detail: null, intervals: [], allDay: true, holiday };
@@ -163,10 +155,6 @@ function fmt(minutes: number): string {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
-function capitalize(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
-
 export { fmt as formatMinutes };
 
 /** Full status som én setning for `aria-label`. Skjermlesere får aldri bare farge. */
@@ -185,15 +173,6 @@ export function statusAriaLabel(day: QueryResponse, status: DayStatus): string {
     case 'open':
       parts.push(status.allDay ? 'døgnåpen' : status.label.toLowerCase().replace('–', ' til '));
       break;
-    case 'redDay': {
-      const hours = status.allDay
-        ? 'døgnåpen'
-        : status.intervals.length === 0
-          ? 'stengt'
-          : `åpen ${fmt(status.intervals[0].from)} til ${fmt(status.intervals[status.intervals.length - 1].to)}`;
-      parts.push(status.holiday ? `rød dag, ${status.holiday.toLowerCase()}, ${hours}` : `rød dag, ${hours}`);
-      break;
-    }
     case 'closed':
       parts.push('stengt hele dagen');
       break;
@@ -203,6 +182,9 @@ export function statusAriaLabel(day: QueryResponse, status: DayStatus): string {
     case 'masked':
       parts.push('intern åpningstid, krever innlogging');
       break;
+  }
+  if (status.redDay) {
+    parts.push(status.holiday ? `rød dag, ${status.holiday.toLowerCase()}` : 'rød dag');
   }
   // Må med i teksten: ellers ville merket vært synlig, men usynlig for skjermleser.
   if (status.unstable) parts.push('merket som ustabil periode');
