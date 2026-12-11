@@ -69,11 +69,29 @@ describe('deriveStatus', () => {
     expect(status.detail).toBe('Grunnlovsdagen · stengt');
   });
 
-  it('faller tilbake til «Stengt» når rød dag ikke er en offisiell helligdag', () => {
+  it('faller tilbake til åpningstiden når rød dag ikke er en offisiell helligdag', () => {
     const status = deriveStatus(day({ date: '2026-05-12', redDay: true }));
     expect(status.kind).toBe('redDay');
     expect(status.holiday).toBeNull();
-    expect(status.detail).toBe('Stengt');
+    expect(status.detail).toBe('Åpen 08:00–15:30');
+  });
+
+  it('følger tjenestens regler når den er åpen på en rød dag', () => {
+    const status = deriveStatus(
+      day({ date: '2027-03-25', redDay: true, openingTime: '06:00', closingTime: '21:00' }),
+    );
+    expect(status.kind).toBe('redDay');
+    expect(status.detail).toBe('Skjærtorsdag · åpen 06:00–21:00');
+    expect(status.intervals).toEqual([{ from: 360, to: 1260 }]);
+  });
+
+  it('viser døgnåpen rød dag som døgnåpen', () => {
+    const status = deriveStatus(
+      day({ date: '2026-05-17', redDay: true, openingTime: '00:00', closingTime: '23:59' }),
+    );
+    expect(status.kind).toBe('redDay');
+    expect(status.allDay).toBe(true);
+    expect(status.detail).toBe('Grunnlovsdagen · døgnåpen');
   });
 
   it('regner en dag uten gjeldende regel som døgnåpen', () => {
@@ -104,6 +122,13 @@ describe('statusAriaLabel', () => {
   it('nevner navnet på den røde dagen', () => {
     const d = day({ date: '2026-05-17', redDay: true, openingTime: '00:00', closingTime: '00:00' });
     expect(statusAriaLabel(d, deriveStatus(d))).toContain('grunnlovsdagen');
+  });
+
+  it('leser opp åpningstiden på en åpen rød dag', () => {
+    const d = day({ date: '2027-03-25', redDay: true, openingTime: '06:00', closingTime: '21:00' });
+    expect(statusAriaLabel(d, deriveStatus(d))).toBe(
+      'torsdag 25. mars 2027, rød dag, skjærtorsdag, åpen 06:00 til 21:00',
+    );
   });
 });
 

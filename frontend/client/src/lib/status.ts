@@ -74,7 +74,7 @@ export function deriveStatus(day: QueryResponse): DayStatus {
    * men hvor mye åpningstiden kan stoles på. Derfor settes flagget ett sted her,
    * framfor å gjentas i hver av grenene under.
    */
-  return { ...baseStatus(day), unstable: day.unstableOpeningHours === true };
+  return { ...baseStatus(day), unstable: day.unstableOpeningHours };
 }
 
 function baseStatus(day: QueryResponse): Omit<DayStatus, 'unstable'> {
@@ -110,13 +110,22 @@ function baseStatus(day: QueryResponse): Omit<DayStatus, 'unstable'> {
    * fanges opp av `lib/health.ts` under /admin.
    */
 
+  /*
+   * Rød dag er en markering, ikke en åpningstid. Tjenestens regler avgjør om
+   * den er åpen, så detaljlinjen viser det samme som en vanlig dag ville gjort.
+   */
   if (day.redDay) {
+    const hoursText = allDay
+      ? 'døgnåpen'
+      : intervals.length === 0
+        ? 'stengt'
+        : `åpen ${fmt(intervals[0].from)}–${fmt(intervals[intervals.length - 1].to)}`;
     return {
       kind: 'redDay',
       label: 'Rød dag',
-      detail: holiday ? `${holiday} · stengt` : 'Stengt',
+      detail: holiday ? `${holiday} · ${hoursText}` : capitalize(hoursText),
       intervals: allDay ? [] : intervals,
-      allDay: false,
+      allDay,
       holiday,
     };
   }
@@ -154,6 +163,10 @@ function fmt(minutes: number): string {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
+function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 export { fmt as formatMinutes };
 
 /** Full status som én setning for `aria-label`. Skjermlesere får aldri bare farge. */
@@ -172,9 +185,15 @@ export function statusAriaLabel(day: QueryResponse, status: DayStatus): string {
     case 'open':
       parts.push(status.allDay ? 'døgnåpen' : status.label.toLowerCase().replace('–', ' til '));
       break;
-    case 'redDay':
-      parts.push(status.holiday ? `rød dag, ${status.holiday.toLowerCase()}, stengt` : 'rød dag, stengt');
+    case 'redDay': {
+      const hours = status.allDay
+        ? 'døgnåpen'
+        : status.intervals.length === 0
+          ? 'stengt'
+          : `åpen ${fmt(status.intervals[0].from)} til ${fmt(status.intervals[status.intervals.length - 1].to)}`;
+      parts.push(status.holiday ? `rød dag, ${status.holiday.toLowerCase()}, ${hours}` : `rød dag, ${hours}`);
       break;
+    }
     case 'closed':
       parts.push('stengt hele dagen');
       break;

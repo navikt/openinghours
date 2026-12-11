@@ -213,8 +213,13 @@ function NowStatus({
   // helt fraværende fra cachen, mangler vi derimot et *svar*, ikke åpningstider.
   if (!status) return <StatusBadge kind="warning" label="Ukjent" size="small" />;
 
+  // Rød dag beholder merkingen, men åpent/stengt følger tjenestens regler.
   const badge = status.redDay ? (
-    <StatusBadge kind="redDay" label="Rød dag" size="small" />
+    <StatusBadge
+      kind="redDay"
+      label={status.isOpen ? 'Rød dag · åpent nå' : 'Rød dag · stengt nå'}
+      size="small"
+    />
   ) : status.isOpen ? (
     <StatusBadge kind="open" label="Åpent nå" size="small" />
   ) : (
