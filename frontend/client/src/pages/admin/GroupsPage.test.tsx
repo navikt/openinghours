@@ -55,7 +55,7 @@ function renderPage() {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('GroupsPage', () => {
-  it('viser hver gruppe som et kort med innhold, status og bruk', async () => {
+  it('viser hver gruppe som en rad med innhold, status og bruk', async () => {
     mockApi();
     renderPage();
 
@@ -65,7 +65,6 @@ describe('GroupsPage', () => {
     expect(await card.findByText('I bruk')).toBeInTheDocument();
     expect(card.getByText('3 regler')).toBeInTheDocument();
     expect(card.getByText('1 undergruppe')).toBeInTheDocument();
-    expect(card.getByText('+1 til')).toBeInTheDocument();
     expect(card.getByText('Brukt av Dagpenger')).toBeInTheDocument();
 
     const empty = within(screen.getByRole('link', { name: 'Tom gruppe' }).closest('article')!);
@@ -81,6 +80,55 @@ describe('GroupsPage', () => {
       expect(await card.findByText('I bruk')).toBeInTheDocument();
       expect(card.getByText('Brukt av Dagpenger via Basic Mainframe group')).toBeInTheDocument();
     }
+  });
+
+  it('deler gruppene inn etter om de er koblet til en tjeneste eller ligger i en annen gruppe', async () => {
+    mockApi();
+    renderPage();
+
+    const section = async (name: string) =>
+      within(await screen.findByRole('region', { name }));
+    const linked = await section('Koblet til tjenester (1)');
+    expect(linked.getByRole('link', { name: 'Basic Mainframe group' })).toBeInTheDocument();
+
+    const nested = await section('Delgrupper (3)');
+    for (const name of ['Fixed helligdager', 'Bevegelige helligdager', 'Ubrukt undergruppe']) {
+      expect(nested.getByRole('link', { name })).toBeInTheDocument();
+    }
+    const fixed = within(nested.getByRole('link', { name: 'Fixed helligdager' }).closest('article')!);
+    expect(fixed.getByText('Inngår i Basic Mainframe group, Bevegelige helligdager')).toBeInTheDocument();
+
+    const loose = await section('Ikke koblet (2)');
+    expect(loose.getByRole('link', { name: 'Tom gruppe' })).toBeInTheDocument();
+    expect(loose.getByRole('link', { name: 'Ubrukt forelder' })).toBeInTheDocument();
+  });
+
+  it('viser undergrupper og regler som et tre i prioritert rekkefølge', async () => {
+    mockApi();
+    renderPage();
+    const user = userEvent.setup();
+
+    const row = within(
+      (await screen.findByRole('link', { name: 'Basic Mainframe group' })).closest('article')!,
+    );
+    const toggle = await row.findByRole('button', { name: 'Vis innhold' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await user.click(toggle);
+    expect(row.getByRole('button', { name: 'Skjul innhold' })).toHaveAttribute('aria-expanded', 'true');
+
+    const tree = within(row.getByRole('list', { name: /Innholdet i Basic Mainframe group/ }));
+    expect(tree.getByText('Regel 1')).toBeInTheDocument();
+    expect(tree.getByText('4')).toBeInTheDocument();
+    expect(tree.getByRole('link', { name: 'Fixed helligdager' })).toHaveAttribute(
+      'href',
+      '/admin/grupper/g2',
+    );
+    expect(tree.getByText(/også i 1 annen gruppe/)).toBeInTheDocument();
+    expect(tree.queryByText('4.1')).not.toBeInTheDocument();
+
+    await user.click(tree.getByRole('button', { name: 'Vis innholdet i Fixed helligdager' }));
+    expect(tree.getByText('4.1')).toBeInTheDocument();
+    expect(tree.getByRole('link', { name: 'Bevegelige helligdager' })).toBeInTheDocument();
   });
 
   it('filtrerer på status', async () => {
