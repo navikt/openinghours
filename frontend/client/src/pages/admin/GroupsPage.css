@@ -59,6 +59,7 @@
   gap: var(--ax-space-4);
   flex: 1;
   min-width: 0;
+  overflow-wrap: break-word;
 }
 
 .oh-grouprow__top {
@@ -158,6 +159,12 @@
   outline-offset: 1px;
 }
 
+.oh-membertree__text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
 .oh-membertree__children {
   margin-left: calc(2.5rem + var(--ax-space-8) + 0.75rem);
   padding-left: var(--ax-space-12);
@@ -167,4 +174,42 @@
 .oh-membertree__more {
   padding: var(--ax-space-4) 0 0 calc(2.5rem + var(--ax-space-8));
   font-size: 0.875rem;
+}
+
+@media (max-width: 720px) {
+  .oh-grouprow__main {
+    flex-wrap: wrap;
+    padding: var(--ax-space-12);
+  }
+
+  .oh-grouprow__body {
+    flex-basis: calc(100% - 2.25rem - var(--ax-space-12));
+  }
+
+  .oh-grouprow__toggle {
+    align-self: flex-start;
+    margin-left: calc(2.25rem + var(--ax-space-12) - var(--ax-space-8));
+  }
+
+  .oh-grouprow__tree {
+    padding: var(--ax-space-8) var(--ax-space-12) var(--ax-space-12);
+  }
+
+  .oh-membertree__row {
+    flex-wrap: wrap;
+    gap: var(--ax-space-4) var(--ax-space-8);
+  }
+
+  .oh-membertree__priority {
+    min-width: 0;
+  }
+
+  .oh-membertree__children {
+    margin-left: var(--ax-space-4);
+    padding-left: var(--ax-space-8);
+  }
+
+  .oh-membertree__more {
+    padding-left: 0;
+  }
 }

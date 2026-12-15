@@ -486,7 +486,7 @@ function RuleNode({ node }: { node: TreeNode }) {
     <div className="oh-membertree__row">
       <span className="oh-membertree__priority">{node.priority}</span>
       <ClockIcon className="oh-membertree__icon" aria-hidden />
-      <div>
+      <div className="oh-membertree__text">
         <BodyShort size="small">{node.name}</BodyShort>
         {node.rule && (
           <BodyShort size="small" textColor="subtle">
@@ -531,7 +531,7 @@ function SubgroupNode({
         ) : (
           <FolderIcon className="oh-membertree__icon" aria-hidden />
         )}
-        <div>
+        <div className="oh-membertree__text">
           <BodyShort size="small" weight="semibold">
             <RouterLink to={`/admin/grupper/${node.id}`}>{node.name}</RouterLink>
           </BodyShort>
