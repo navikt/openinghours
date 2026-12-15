@@ -25,7 +25,7 @@ import { useCreateGroup, useGroups, useRules, useServiceGroupLinks } from '../..
 import { DelayedLoader } from '../../components/common/DelayedLoader';
 import { EmptyState, ErrorState } from '../../components/common/ErrorState';
 import { formatRule } from '../../lib/rule';
-import { buildRegistry, buildTree, type Registry, type TreeNode } from '../../lib/tree';
+import { buildLevel, buildRegistry, type Registry, type TreeNode } from '../../lib/tree';
 import './GroupsPage.css';
 
 export function GroupsPage() {
@@ -435,7 +435,9 @@ function GroupRow({
           <MemberTree
             groupId={row.id}
             groupName={row.name}
-            nodes={buildTree(row.id, registry)}
+            prefix=""
+            depth={0}
+            ancestors={new Set([row.id])}
             registry={registry}
             parents={parents}
           />
@@ -445,35 +447,49 @@ function GroupRow({
   );
 }
 
+interface TreeProps {
+  registry: Registry;
+  parents: Map<string, string[]>;
+}
+
+// Bygger bare de synlige radene på dette nivået. Undergrupper bygges først når
+// de foldes ut, så store, delte hierarkier ikke blokkerer siden.
 function MemberTree({
   groupId,
   groupName,
-  nodes,
+  prefix,
+  depth,
+  ancestors,
   registry,
   parents,
-}: {
+}: TreeProps & {
   groupId: string;
   groupName: string;
-  nodes: TreeNode[];
-  registry: Registry;
-  parents: Map<string, string[]>;
+  prefix: string;
+  depth: number;
+  ancestors: ReadonlySet<string>;
 }) {
-  const shown = nodes.slice(0, MEMBER_LIMIT);
+  const { nodes: shown, total } = buildLevel(groupId, registry, {
+    prefix,
+    depth,
+    ancestors,
+    limit: MEMBER_LIMIT,
+  });
   return (
     <ul className="oh-membertree" aria-label={`Innholdet i ${groupName}, i prioritert rekkefølge`}>
       {shown.map((node) => (
         <li key={node.priority} className="oh-membertree__item">
           {node.kind === 'group' ? (
-            <SubgroupNode node={node} registry={registry} parents={parents} />
+            <SubgroupNode node={node} ancestors={ancestors} registry={registry} parents={parents} />
           ) : (
             <RuleNode node={node} />
           )}
         </li>
       ))}
-      {nodes.length > MEMBER_LIMIT && (
+      {total > shown.length && (
         <li className="oh-membertree__more">
           <RouterLink to={`/admin/grupper/${groupId}`}>
-            Se alle {nodes.length} medlemmer i {groupName}
+            Se alle {total} medlemmer i {groupName}
           </RouterLink>
         </li>
       )}
@@ -500,18 +516,18 @@ function RuleNode({ node }: { node: TreeNode }) {
 
 function SubgroupNode({
   node,
+  ancestors,
   registry,
   parents,
-}: {
+}: TreeProps & {
   node: TreeNode;
-  registry: Registry;
-  parents: Map<string, string[]>;
+  ancestors: ReadonlySet<string>;
 }) {
   const [open, setOpen] = useState(false);
   const childrenId = useId();
   const { rules, subgroups } = countMembers(registry.groups.get(node.id), registry);
   const otherParents = (parents.get(node.id)?.length ?? 1) - 1;
-  const expandable = node.children.length > 0;
+  const expandable = !node.truncated && !node.cycle && (node.memberCount ?? 0) > 0;
 
   return (
     <>
@@ -547,7 +563,9 @@ function SubgroupNode({
           <MemberTree
             groupId={node.id}
             groupName={node.name}
-            nodes={node.children}
+            prefix={node.priority}
+            depth={node.depth + 1}
+            ancestors={new Set([...ancestors, node.id])}
             registry={registry}
             parents={parents}
           />

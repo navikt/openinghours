@@ -22,7 +22,11 @@ const RULES = ['r1', 'r2', 'r3'].map((id, i) => ({
   onlyShowForNavEmployees: false,
 }));
 
-function mockApi(serviceIds = ['s1'], services = [{ id: 's1', name: 'Dagpenger' }]) {
+function mockApi(
+  serviceIds = ['s1'],
+  services = [{ id: 's1', name: 'Dagpenger' }],
+  groups: unknown[] = GROUPS,
+) {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: RequestInfo | URL) => {
@@ -33,7 +37,7 @@ function mockApi(serviceIds = ['s1'], services = [{ id: 's1', name: 'Dagpenger' 
         return json({ services: serviceIds.map((id) => ({ id })) });
       }
       if (url.includes('/associations')) return json({ services: [] });
-      if (url.includes('/group')) return json(GROUPS);
+      if (url.includes('/group')) return json(groups);
       if (url.includes('/rule')) return json(RULES);
       if (url.includes('/service')) return json(services);
       return json({});
@@ -129,6 +133,33 @@ describe('GroupsPage', () => {
     await user.click(tree.getByRole('button', { name: 'Vis innholdet i Fixed helligdager' }));
     expect(tree.getByText('4.1')).toBeInTheDocument();
     expect(tree.getByRole('link', { name: 'Bevegelige helligdager' })).toBeInTheDocument();
+  });
+
+  it('bygger bare synlige rader i store, delte hierarkier', async () => {
+    const ids = Array.from({ length: 40 }, (_, i) => `g${i + 1}`);
+    mockApi(['s1'], [{ id: 's1', name: 'Dagpenger' }], [
+      ...ids.map((id, i) => ({
+        id,
+        name: i === 0 ? 'Basic Mainframe group' : `Gruppe ${i + 1}`,
+        ruleGroupIds: ids.filter((other) => other !== id),
+      })),
+    ]);
+    renderPage();
+    const user = userEvent.setup();
+
+    const row = within(
+      (await screen.findByRole('link', { name: 'Basic Mainframe group' })).closest('article')!,
+    );
+    await user.click(await row.findByRole('button', { name: 'Vis innhold' }));
+    const tree = within(row.getByRole('list', { name: /Innholdet i Basic Mainframe group/ }));
+    expect(tree.getAllByRole('listitem')).toHaveLength(9);
+    expect(tree.getByRole('link', { name: 'Se alle 39 medlemmer i Basic Mainframe group' })).toBeInTheDocument();
+
+    await user.click(tree.getByRole('button', { name: 'Vis innholdet i Gruppe 2' }));
+    const nested = within(tree.getByRole('list', { name: /Innholdet i Gruppe 2/ }));
+    expect(nested.getByText('1.1')).toBeInTheDocument();
+    expect(nested.queryByRole('button', { name: 'Vis innholdet i Basic Mainframe group' })).not.toBeInTheDocument();
+    expect(nested.getByRole('link', { name: 'Se alle 39 medlemmer i Gruppe 2' })).toBeInTheDocument();
   });
 
   it('filtrerer på status', async () => {
