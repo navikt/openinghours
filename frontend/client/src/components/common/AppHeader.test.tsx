@@ -55,7 +55,7 @@ describe('AppHeader', () => {
     const navigation = within(screen.getByRole('navigation', { name: 'Hovednavigasjon' }));
 
     expect(screen.getByRole('link', { name: 'Åpningstider' })).toHaveAttribute('href', '/');
-    expect(navigation.getByRole('link', { name: 'Avvikskalender' })).toHaveAttribute('href', '/');
+    expect(navigation.getByRole('link', { name: 'Driftsstatus' })).toHaveAttribute('href', '/');
     expect(navigation.getByRole('link', { name: 'Tjenester' })).toHaveAttribute('href', '/tjenester');
     expect(navigation.getByRole('link', { name: 'Sammenlign' })).toHaveAttribute('href', '/sammenlign');
     expect(navigation.getByRole('link', { name: 'Logg inn som ansatt' }))
@@ -99,7 +99,7 @@ describe('AppHeader', () => {
 
     expect(button).toHaveAttribute('aria-expanded', 'false');
     expect(screen.getByRole('link', { name: 'Tjenester' })).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByRole('link', { name: 'Avvikskalender' })).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('link', { name: 'Driftsstatus' })).not.toHaveAttribute('aria-current');
   });
 
   it('åpner ikke en gammel meny når du går tilbake i nettleserhistorikken', async () => {

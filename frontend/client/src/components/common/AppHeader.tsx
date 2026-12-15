@@ -6,7 +6,7 @@ import { useSession } from '../../hooks/queries';
 import './AppHeader.css';
 
 const LINKS = [
-  { to: '/', label: 'Avvikskalender', end: true },
+  { to: '/', label: 'Driftsstatus', end: true },
   { to: '/tjenester', label: 'Tjenester', end: false },
   { to: '/sammenlign', label: 'Sammenlign', end: false },
 ];
