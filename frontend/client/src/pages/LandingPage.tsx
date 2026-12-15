@@ -126,12 +126,9 @@ export function LandingPage() {
     <div className="oh-landing">
       <div>
         <Heading level="1" size="xlarge" spacing>
-          Avvik i åpningstidene
+          Driftsstatus
         </Heading>
-        <BodyLong size="large">
-          Her står dagene tjenestene er stengt eller har andre åpningstider enn vanlig. Kalenderen
-          viser bare avvik i åpningstidene.
-        </BodyLong>
+        <BodyLong size="large">Kalenderen viser bare avvik i åpningstidene.</BodyLong>
       </div>
 
       <Box.New
@@ -157,6 +154,9 @@ export function LandingPage() {
                 : `Du ser på ${formatMonth(month).toLowerCase()}`}
             </Heading>
           )}
+          <BodyShort textColor="subtle">
+            Her står dagene tjenestene er stengt eller har andre åpningstider enn vanlig.
+          </BodyShort>
           {showsToday && !pending && todayEntries.length > 0 && (
             <ul className="oh-devlist">
               {todayEntries.slice(0, 4).map((entry) => (
