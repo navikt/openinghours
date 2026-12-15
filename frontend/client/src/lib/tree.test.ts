@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { OhGroup, Rule } from '../api/types';
-import { buildRegistry, buildTree, moveItem, unreachableMembers, wouldCycle } from './tree';
+import {
+  buildLevel,
+  buildRegistry,
+  buildTree,
+  moveItem,
+  unreachableMembers,
+  wouldCycle,
+} from './tree';
 
 const rule = (id: string, name: string, expr = '??.??.???? ? 1-5 08:00-15:30'): Rule => ({
   id,
@@ -72,11 +79,54 @@ describe('buildTree', () => {
       [],
     );
     expect(() => buildTree('g1', registry)).not.toThrow();
+    const [b] = buildTree('g1', registry);
+    expect(b.children[0].cycle).toBe(true);
+    expect(b.children[0].children).toEqual([]);
   });
 
   it('takler at ruleGroupIds er null', () => {
     const registry = buildRegistry([{ id: 'g1', name: 'Tom', ruleGroupIds: null }], []);
     expect(buildTree('g1', registry)).toEqual([]);
+  });
+});
+
+describe('buildLevel', () => {
+  // 30 grupper som alle inneholder hverandre: tre fulle nivåer ville vært 27 000 noder.
+  const ids = Array.from({ length: 30 }, (_, i) => `g${i}`);
+  const wide = buildRegistry(
+    ids.map((id) => group(id, id.toUpperCase(), ids.filter((other) => other !== id))),
+    [],
+  );
+
+  it('bygger bare de første medlemmene, men teller alle', () => {
+    const level = buildLevel('g0', wide, { limit: 8 });
+    expect(level.total).toBe(29);
+    expect(level.nodes.map((n) => n.priority)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8']);
+    expect(level.nodes.every((n) => n.children.length === 0)).toBe(true);
+  });
+
+  it('bruker prefiks og dybde fra nivået over', () => {
+    const level = buildLevel('g1', wide, {
+      prefix: '3',
+      depth: 1,
+      ancestors: new Set(['g0', 'g1']),
+      limit: 2,
+    });
+    expect(level.nodes.map((n) => [n.priority, n.id, n.depth])).toEqual([
+      ['3.1', 'g0', 1],
+      ['3.2', 'g2', 1],
+    ]);
+    expect(level.nodes[0].cycle).toBe(true);
+    expect(level.nodes[1].cycle).toBeUndefined();
+  });
+
+  it('merker undergrupper på siste nivå som avkortet', () => {
+    const level = buildLevel('g0', wide, { depth: 2, limit: 1 });
+    expect(level.nodes[0].truncated).toBe(true);
+  });
+
+  it('gir tomt nivå for en ukjent gruppe', () => {
+    expect(buildLevel('finnes-ikke', wide)).toEqual({ nodes: [], total: 0 });
   });
 });
 

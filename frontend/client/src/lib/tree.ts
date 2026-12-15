@@ -31,6 +31,8 @@ export interface TreeNode {
   truncated?: boolean;
   /** Id-en finnes i listen, men verken som regel eller gruppe. */
   missing?: boolean;
+  /** Undergruppen ligger allerede over seg selv i treet og foldes ikke ut. */
+  cycle?: boolean;
 }
 
 export interface Registry {
@@ -45,6 +47,72 @@ export function buildRegistry(groups: OhGroup[], rules: Rule[]): Registry {
   };
 }
 
+export interface LevelOptions {
+  /** Prioriteten til gruppen vi bygger under, f.eks. «2» for medlemmene «2.1», «2.2» … */
+  prefix?: string;
+  depth?: number;
+  /** Gruppene på stien ned hit, inkludert gruppen selv. Brukes som sirkelvern. */
+  ancestors?: ReadonlySet<string>;
+  /** Høyeste antall medlemmer som bygges. `total` teller likevel alle. */
+  limit?: number;
+  maxDepth?: number;
+}
+
+export interface TreeLevel {
+  nodes: TreeNode[];
+  total: number;
+}
+
+/**
+ * Bygger ett nivå under en gruppe, uten undergruppenes innhold.
+ *
+ * Brukes der treet foldes ut ett nivå om gangen, slik at vi ikke bygger
+ * etterkommere ingen ser. Undergrupper som kan foldes ut, har verken
+ * `truncated` eller `cycle` satt og minst ett medlem.
+ */
+export function buildLevel(
+  groupId: string,
+  registry: Registry,
+  {
+    prefix = '',
+    depth = 0,
+    ancestors = new Set([groupId]),
+    limit = Infinity,
+    maxDepth = 3,
+  }: LevelOptions = {},
+): TreeLevel {
+  const group = registry.groups.get(groupId);
+  const ids = group?.ruleGroupIds ?? [];
+
+  const nodes = ids.slice(0, limit).map((id, index): TreeNode => {
+    const priority = prefix ? `${prefix}.${index + 1}` : String(index + 1);
+    const rule = registry.rules.get(id);
+    if (rule) {
+      return { id, kind: 'rule', name: rule.name, rule: rule.rule, priority, depth, children: [] };
+    }
+
+    const child = registry.groups.get(id);
+    if (child) {
+      return {
+        id,
+        kind: 'group',
+        name: child.name,
+        priority,
+        depth,
+        memberCount: (child.ruleGroupIds ?? []).length,
+        truncated: depth + 1 >= maxDepth,
+        // Backend har sirkelvern ved lagring, men eldre data kan være i ustand.
+        ...(ancestors.has(id) && { cycle: true }),
+        children: [],
+      };
+    }
+
+    return { id, kind: 'rule', name: 'Ukjent medlem', priority, depth, children: [], missing: true };
+  });
+
+  return { nodes, total: ids.length };
+}
+
 /**
  * Bygger treet under én gruppe.
  *
@@ -52,64 +120,17 @@ export function buildRegistry(groups: OhGroup[], rules: Rule[]): Registry {
  * klikk mer. Dypere undergrupper vises som en rad du kan åpne som egen side.
  */
 export function buildTree(rootId: string, registry: Registry, maxDepth = 3): TreeNode[] {
-  const visiting = new Set<string>();
-
-  function walk(groupId: string, depth: number, prefix: string): TreeNode[] {
-    const group = registry.groups.get(groupId);
-    if (!group) return [];
-
-    // Backend har sirkelvern ved lagring, men eldre data kan være i ustand.
-    // Vi stopper heller enn å henge.
-    if (visiting.has(groupId)) return [];
-    visiting.add(groupId);
-
-    const nodes = (group.ruleGroupIds ?? []).map((id, index) => {
-      const priority = prefix ? `${prefix}.${index + 1}` : String(index + 1);
-      const rule = registry.rules.get(id);
-      if (rule) {
-        return {
-          id,
-          kind: 'rule' as const,
-          name: rule.name,
-          rule: rule.rule,
-          priority,
-          depth,
-          children: [],
-        };
-      }
-
-      const child = registry.groups.get(id);
-      if (child) {
-        const members = (child.ruleGroupIds ?? []).length;
-        const truncated = depth + 1 >= maxDepth;
-        return {
-          id,
-          kind: 'group' as const,
-          name: child.name,
-          priority,
-          depth,
-          memberCount: members,
-          truncated,
-          children: truncated ? [] : walk(id, depth + 1, priority),
-        };
-      }
-
-      return {
-        id,
-        kind: 'rule' as const,
-        name: 'Ukjent medlem',
-        priority,
-        depth,
-        children: [],
-        missing: true,
-      };
-    });
-
-    visiting.delete(groupId);
-    return nodes;
+  function walk(groupId: string, depth: number, prefix: string, ancestors: Set<string>): TreeNode[] {
+    const { nodes } = buildLevel(groupId, registry, { prefix, depth, ancestors, maxDepth });
+    return nodes.map((node) =>
+      node.kind === 'group' && !node.truncated && !node.cycle
+        ? { ...node, children: walk(node.id, depth + 1, node.priority, new Set([...ancestors, node.id])) }
+        : node,
+    );
   }
 
-  return walk(rootId, 0, '');
+  if (!registry.groups.has(rootId)) return [];
+  return walk(rootId, 0, '', new Set([rootId]));
 }
 
 /** Flytter ett element. Utenfor listen er en no-op, ikke en feil. */
