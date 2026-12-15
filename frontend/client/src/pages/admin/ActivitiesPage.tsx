@@ -20,7 +20,7 @@ import { EmptyState, ErrorState } from '../../components/common/ErrorState';
 import { useActivitiesRange, useDeleteActivity } from '../../hooks/activities';
 import { useServices, useSession } from '../../hooks/queries';
 import { formatActivityDateTime } from '../../lib/activity';
-import { addDays, dateToIso, isoToDate, todayIso, validIsoDate } from '../../lib/date';
+import { dateToIso, isoToDate, shiftMonthKeepingDay, todayIso, validIsoDate } from '../../lib/date';
 import './ActivitiesPage.css';
 
 export function ActivitiesPage() {
@@ -49,8 +49,8 @@ function ActivitiesContent() {
   const [deleting, setDeleting] = useState<Activity | null>(null);
   const [success, setSuccess] = useState('');
   const today = todayIso();
-  const from = validIsoDate(searchParams.get('fra')) ?? addDays(today, -30);
-  const to = validIsoDate(searchParams.get('til')) ?? addDays(today, 365);
+  const from = validIsoDate(searchParams.get('fra')) ?? today;
+  const to = validIsoDate(searchParams.get('til')) ?? shiftMonthKeepingDay(today, 1);
   const activities = useActivitiesRange(from, to);
   const services = useServices();
   const remove = useDeleteActivity();
