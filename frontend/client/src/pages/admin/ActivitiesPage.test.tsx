@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import type { Activity, Service } from '../../api/types';
-import { addDays, todayIso } from '../../lib/date';
+import { shiftMonthKeepingDay, todayIso } from '../../lib/date';
 import { ActivitiesPage } from './ActivitiesPage';
 
 const ACTIVITY: Activity = {
@@ -297,8 +297,8 @@ describe('ActivitiesPage', () => {
     renderPage(`/admin/aktiviteter${query}`);
 
     const today = todayIso();
-    const from = addDays(today, -30);
-    const to = addDays(today, 365);
+    const from = today;
+    const to = shiftMonthKeepingDay(today, 1);
     const display = (iso: string) => iso.split('-').reverse().join('.');
 
     expect(((await screen.findByLabelText('Fra')) as HTMLInputElement).value).toBe(display(from));
