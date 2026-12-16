@@ -46,7 +46,7 @@ export function AppHeader() {
       <Page.Block width="xl" gutters className="oh-header__inner">
         <AkselLink
           as={Link}
-          to="/"
+          to="/apningstider"
           underline={false}
           className="oh-header__brand"
           onClick={() => setOpenLocationKey(null)}

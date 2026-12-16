@@ -52,7 +52,7 @@ interface NormalRow {
  * vite hva som avviker krever flere uker av samme ukedag å sammenligne med — og
  * nøkkelen er den samme som forsidens, så et klikk derfra treffer cachen.
  */
-export function DayPage() {
+export function DayPage({ listOpen = false }: { listOpen?: boolean }) {
   const { dato } = useParams();
   const navigate = useNavigate();
   const { now } = useNow();
@@ -243,7 +243,12 @@ export function DayPage() {
       )}
 
       {!pending && normal.length > 0 && (
-        <ExpansionCard size="small" aria-label="Tjenester som følger sin vanlige timeplan">
+        <ExpansionCard
+          size="small"
+          key={listOpen ? 'open' : 'closed'}
+          defaultOpen={listOpen}
+          aria-label="Tjenester som følger sin vanlige timeplan"
+        >
           <ExpansionCard.Header>
             <ExpansionCard.Title size="small">
               Som vanlig ({normal.length}{' '}

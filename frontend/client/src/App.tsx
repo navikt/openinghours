@@ -53,6 +53,7 @@ export function App() {
           <Routes>
             <Route path="/" element={<LandingPage />} />
             <Route path="/dag/:dato" element={<DayPage />} />
+            <Route path="/apningstider" element={<DayPage listOpen />} />
             <Route path="/tjenester" element={<ServiceOverviewPage />} />
             <Route path="/t/:serviceId" element={<CalendarPage />} />
             <Route path="/sammenlign" element={<ComparePage />} />

@@ -111,6 +111,7 @@ All tilstand ligger i URL-en, slik at en visning kan deles som lenke.
 | --- | --- | --- |
 | `/` | `maned=<yyyy-MM>` | Driftsstatus: avvik i dag og framover, aktiviteter og et månedsrutenett der bare avvik vises |
 | `/dag/:dato` | – | Avvikene på én dato i sin helhet, resten slått sammen |
+| `/apningstider` | – | Dagens åpningstider for alle tjenester, med lista åpen |
 | `/tjenester` | `sok=<tekst>`, `team=<navn>`, `type=TJENESTE\|KOMPONENT` | Alle tjenester med «åpen nå»-status |
 | `/t/:serviceId` | `visning=maned\|uke\|aar`, `dag=<ISO-dato>`, `dato=<ISO-dato>` | Kalender for én tjeneste |
 | `/sammenlign` | `dato=<ISO-dato>`, `tjenester=<id,id,…>` | Inntil seks tjenester på samme tidsakse |
