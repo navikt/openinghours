@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Theme } from '@navikt/ds-react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -312,6 +312,40 @@ describe('DayPage', () => {
 
     expect(await screen.findByText('I dag')).toBeInTheDocument();
     expect((await screen.findAllByText('08:00–15:30')).length).toBeGreaterThan(0);
+  });
+
+  it('bytter til riktig utgangstilstand for lista når rutemodus endres', async () => {
+    mockApi({ s1: monthOfDays('s1'), s2: monthOfDays('s2') });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter initialEntries={['/apningstider']}>
+          <Theme theme="light" hasBackground={false}>
+            <Routes>
+              <Route path="/apningstider" element={<DayPage listOpen />} />
+              <Route path="/dag/:dato" element={<DayPage />} />
+            </Routes>
+            <Link to="/apningstider">Til åpningstider</Link>
+          </Theme>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    const toggle = () =>
+      screen
+        .getByLabelText('Tjenester som følger sin vanlige timeplan')
+        .querySelector('button[aria-expanded]');
+    await screen.findAllByText('08:00–15:30');
+    expect(toggle()).toHaveAttribute('aria-expanded', 'true');
+
+    await user.click(screen.getByRole('button', { name: /Neste dag/ }));
+    expect(await screen.findByRole('heading', { name: /14\. mai 2025/ })).toBeInTheDocument();
+    expect(toggle()).toHaveAttribute('aria-expanded', 'false');
+
+    await user.click(screen.getByRole('link', { name: 'Til åpningstider' }));
+    expect(await screen.findByRole('heading', { name: /13\. mai 2025/ })).toBeInTheDocument();
+    expect(toggle()).toHaveAttribute('aria-expanded', 'true');
   });
 });
 

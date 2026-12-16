@@ -245,6 +245,7 @@ export function DayPage({ listOpen = false }: { listOpen?: boolean }) {
       {!pending && normal.length > 0 && (
         <ExpansionCard
           size="small"
+          key={listOpen ? 'open' : 'closed'}
           defaultOpen={listOpen}
           aria-label="Tjenester som følger sin vanlige timeplan"
         >
