@@ -54,7 +54,7 @@ describe('AppHeader', () => {
     setup();
     const navigation = within(screen.getByRole('navigation', { name: 'Hovednavigasjon' }));
 
-    expect(screen.getByRole('link', { name: 'Åpningstider' })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: 'Åpningstider' })).toHaveAttribute('href', '/apningstider');
     expect(navigation.getByRole('link', { name: 'Driftsstatus' })).toHaveAttribute('href', '/');
     expect(navigation.getByRole('link', { name: 'Tjenester' })).toHaveAttribute('href', '/tjenester');
     expect(navigation.getByRole('link', { name: 'Sammenlign' })).toHaveAttribute('href', '/sammenlign');

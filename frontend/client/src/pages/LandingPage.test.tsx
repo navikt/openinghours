@@ -305,6 +305,14 @@ describe('DayPage', () => {
 
     expect(await screen.findByText('I dag')).toBeInTheDocument();
   });
+
+  it('viser dagens åpningstider med lista åpen fra start', async () => {
+    mockApi({ s1: monthOfDays('s1'), s2: monthOfDays('s2') });
+    renderPage(<DayPage listOpen />, '/');
+
+    expect(await screen.findByText('I dag')).toBeInTheDocument();
+    expect((await screen.findAllByText('08:00–15:30')).length).toBeGreaterThan(0);
+  });
 });
 
 const VEDLIKEHOLD: Activity = {
