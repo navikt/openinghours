@@ -3,6 +3,7 @@ import { Route, Routes } from 'react-router-dom';
 import { Page } from '@navikt/ds-react';
 import { AppHeader } from './components/common/AppHeader';
 import { DelayedLoader } from './components/common/DelayedLoader';
+import { ScrollToTop } from './components/common/ScrollToTop';
 import { CalendarPage } from './pages/CalendarPage';
 import { ComparePage } from './pages/ComparePage';
 import { DayPage } from './pages/DayPage';
@@ -45,6 +46,7 @@ const ActivitiesPage = lazy(() =>
 export function App() {
   return (
     <Page footerPosition="belowFold">
+      <ScrollToTop />
       <AppHeader />
       <Page.Block as="main" width="xl" gutters className="oh-main">
         <Suspense fallback={<DelayedLoader />}>
