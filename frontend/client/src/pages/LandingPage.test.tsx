@@ -145,7 +145,6 @@ describe('LandingPage', () => {
     renderPage(<LandingPage />);
 
     expect(await screen.findByText('Ingen avvik i dag')).toBeInTheDocument();
-    expect(screen.getByText('Ingen avvik denne måneden')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Finn en tjeneste' })).not.toBeInTheDocument();
     expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Se alle tjenester' })).not.toBeInTheDocument();
@@ -202,7 +201,8 @@ describe('LandingPage', () => {
     mockApi({ s1: monthOfDays('s1'), s2: utenRegler });
     renderPage(<LandingPage />);
 
-    expect(await screen.findByText('Ingen avvik denne måneden')).toBeInTheDocument();
+    expect(await screen.findByText('Ingen avvik i dag')).toBeInTheDocument();
+    expect(screen.queryByText(/Stengt hele dagen/)).not.toBeInTheDocument();
     expect(screen.queryByText(/ingen normal/)).not.toBeInTheDocument();
   });
 

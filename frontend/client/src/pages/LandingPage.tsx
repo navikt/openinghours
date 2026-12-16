@@ -138,7 +138,6 @@ export function LandingPage() {
         borderRadius="large"
         borderWidth="2"
         borderColor="accent"
-        background="default"
         aria-label="Avvik i dag og framover"
       >
         <div className="oh-today__main">
@@ -204,9 +203,6 @@ export function LandingPage() {
             <Heading level="2" size="medium" id="oh-month-heading">
               {formatMonth(month)}
             </Heading>
-            <BodyShort size="small" textColor="subtle">
-              {pending ? 'Henter …' : monthCount(calendar.total)}
-            </BodyShort>
           </div>
           <div className="oh-month__nav">
             <Button
@@ -272,11 +268,6 @@ function DeviationLine({ entry, withDate = false }: { entry: DeviationEntry; wit
 function todayHeadline(count: number): string {
   if (count === 0) return 'Ingen avvik i dag';
   return count === 1 ? 'Ett avvik i dag' : `${count} avvik i dag`;
-}
-
-function monthCount(total: number): string {
-  if (total === 0) return 'Ingen avvik denne måneden';
-  return total === 1 ? 'Ett avvik denne måneden' : `${total} avvik denne måneden`;
 }
 
 /** «13. mai» — året står allerede i månedsoverskriften. */
