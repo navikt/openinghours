@@ -306,6 +306,7 @@ export function CalendarPage() {
               onClose={closePanel}
               headingRef={headingRef}
               activities={selectedActivities}
+              allServicesTo={`/dag/${selectedDay.date}`}
             />
           )}
         </div>
@@ -322,6 +323,7 @@ export function CalendarPage() {
               onClose={closePanel}
               headingRef={headingRef}
               activities={selectedActivities}
+              allServicesTo={`/dag/${selectedDay.date}`}
             />
           </Modal.Body>
         </Modal>

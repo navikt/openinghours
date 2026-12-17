@@ -285,7 +285,7 @@ describe('DayPage', () => {
     renderPage(<DayPage />, '/dag/2025-05-14');
 
     expect(
-      await screen.findByText('Ingen avvik denne dagen. Alle tjenester er åpne som vanlig.'),
+      await screen.findByText('Ingen endringer i åpningstidene denne dagen.'),
     ).toBeInTheDocument();
     expect(screen.getByText(/Som vanlig \(2 tjenester\)/)).toBeInTheDocument();
   });
@@ -297,6 +297,18 @@ describe('DayPage', () => {
 
     await user.click(await screen.findByText(/Som vanlig/));
     expect(screen.getAllByText('08:00–15:30').length).toBeGreaterThan(0);
+  });
+
+  it('åpner tjenestekalenderen på samme dag og måned', async () => {
+    mockApi({ s1: monthOfDays('s1'), s2: monthOfDays('s2') });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderPage(<DayPage />, '/dag/2025-05-14');
+
+    await user.click(await screen.findByText(/Som vanlig/));
+    expect(screen.getByText('Dagpenger').closest('a')).toHaveAttribute(
+      'href',
+      '/t/s1?dag=2025-05-14&dato=2025-05-14',
+    );
   });
 
   it('faller tilbake til i dag når datoen i URL-en er tull', async () => {
@@ -373,7 +385,7 @@ describe('Vedlikehold på dagnivå', () => {
     expect(screen.getByText('Dagpenger, ID-porten')).toBeInTheDocument();
     expect(screen.getByText('18:00–22:00')).toBeInTheDocument();
     expect(
-      screen.getByText('Ingen avvik denne dagen. Alle tjenester er åpne som vanlig.'),
+      screen.getByText('Ingen endringer i åpningstidene denne dagen.'),
     ).toBeInTheDocument();
   });
 

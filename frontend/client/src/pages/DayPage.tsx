@@ -129,7 +129,9 @@ export function DayPage({ listOpen = false }: { listOpen?: boolean }) {
 
   return (
     <div className="oh-day">
-      <AppLink to="/">Tilbake til kalenderen</AppLink>
+      <AppLink to={monthOf(date) === monthOf(today) ? '/' : `/?maned=${monthOf(date)}`}>
+        Tilbake til kalenderen
+      </AppLink>
 
       <div className="oh-day__head">
         <div>
@@ -198,7 +200,7 @@ export function DayPage({ listOpen = false }: { listOpen?: boolean }) {
         <Skeleton variant="rectangle" height="12rem" />
       ) : deviations.length === 0 ? (
         <Alert variant="success" size="small" inline={false}>
-          Ingen avvik denne dagen. Alle tjenester er åpne som vanlig.
+          Ingen endringer i åpningstidene denne dagen.
         </Alert>
       ) : (
         <section aria-labelledby="oh-dev-heading" className="oh-day__section">
@@ -270,7 +272,7 @@ export function DayPage({ listOpen = false }: { listOpen?: boolean }) {
                 {normal.map((row) => (
                   <Table.Row key={row.serviceId}>
                     <Table.HeaderCell scope="row">
-                      <AppLink to={`/t/${row.serviceId}`}>{row.serviceName}</AppLink>
+                      <AppLink to={`/t/${row.serviceId}?dag=${date}&dato=${date}`}>{row.serviceName}</AppLink>
                       <Detail textColor="subtle">{row.team}</Detail>
                     </Table.HeaderCell>
                     <Table.DataCell>
@@ -317,7 +319,7 @@ function DeviationRow({ entry, loggedIn }: { entry: DeviationEntry; loggedIn: bo
   return (
     <Table.Row>
       <Table.HeaderCell scope="row">
-        <AppLink to={`/t/${entry.serviceId}`}>{entry.serviceName}</AppLink>
+        <AppLink to={`/t/${entry.serviceId}?dag=${entry.date}&dato=${entry.date}`}>{entry.serviceName}</AppLink>
         <Detail textColor="subtle">{entry.team}</Detail>
       </Table.HeaderCell>
 
@@ -370,6 +372,6 @@ function DeviationRow({ entry, loggedIn }: { entry: DeviationEntry; loggedIn: bo
 
 function headline(deviations: number, total: number): string {
   if (total === 0) return 'Ingen tjenester';
-  if (deviations === 0) return `${total} tjenester · alle som vanlig`;
+  if (deviations === 0) return `${total} tjenester · ingen endringer i åpningstidene`;
   return `${total} tjenester · ${deviations} avvik`;
 }

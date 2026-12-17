@@ -9,13 +9,13 @@ import {
   Table,
   Tag,
 } from '@navikt/ds-react';
-import { ArrowLeftIcon } from '@navikt/aksel-icons';
 import { useSearchParams } from 'react-router-dom';
 import { useDailyStatus, useServices } from '../hooks/queries';
 import { formatHours, HOURS_ALWAYS_OPEN, HOURS_CLOSED } from '../lib/rule';
 import { AppLink } from '../components/common/AppLink';
 import { StatusBadge, UnstableMark } from '../components/calendar/StatusBadge';
 import { EmptyState, ErrorState } from '../components/common/ErrorState';
+import { ViewSwitcher } from '../components/common/ViewSwitcher';
 import { DelayedLoader } from '../components/common/DelayedLoader';
 import { useNow } from '../hooks/useNow';
 import { useDebounced } from '../hooks/useDebounced';
@@ -86,9 +86,7 @@ export function ServiceOverviewPage() {
 
   return (
     <div className="oh-overview">
-      <AppLink to="/" className="oh-back">
-        <ArrowLeftIcon aria-hidden /> Tilbake til oversikten
-      </AppLink>
+      <ViewSwitcher current="tjeneste" />
 
       <div>
         <Heading level="1" size="xlarge" spacing>
