@@ -299,6 +299,18 @@ describe('DayPage', () => {
     expect(screen.getAllByText('08:00–15:30').length).toBeGreaterThan(0);
   });
 
+  it('åpner tjenestekalenderen på samme dag og måned', async () => {
+    mockApi({ s1: monthOfDays('s1'), s2: monthOfDays('s2') });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderPage(<DayPage />, '/dag/2025-05-14');
+
+    await user.click(await screen.findByText(/Som vanlig/));
+    expect(screen.getByText('Dagpenger').closest('a')).toHaveAttribute(
+      'href',
+      '/t/s1?dag=2025-05-14&dato=2025-05-14',
+    );
+  });
+
   it('faller tilbake til i dag når datoen i URL-en er tull', async () => {
     mockApi({ s1: monthOfDays('s1'), s2: monthOfDays('s2') });
     renderPage(<DayPage />, '/dag/hva-som-helst');

@@ -272,7 +272,7 @@ export function DayPage({ listOpen = false }: { listOpen?: boolean }) {
                 {normal.map((row) => (
                   <Table.Row key={row.serviceId}>
                     <Table.HeaderCell scope="row">
-                      <AppLink to={`/t/${row.serviceId}?dato=${date}`}>{row.serviceName}</AppLink>
+                      <AppLink to={`/t/${row.serviceId}?dag=${date}&dato=${date}`}>{row.serviceName}</AppLink>
                       <Detail textColor="subtle">{row.team}</Detail>
                     </Table.HeaderCell>
                     <Table.DataCell>
@@ -319,7 +319,7 @@ function DeviationRow({ entry, loggedIn }: { entry: DeviationEntry; loggedIn: bo
   return (
     <Table.Row>
       <Table.HeaderCell scope="row">
-        <AppLink to={`/t/${entry.serviceId}?dato=${entry.date}`}>{entry.serviceName}</AppLink>
+        <AppLink to={`/t/${entry.serviceId}?dag=${entry.date}&dato=${entry.date}`}>{entry.serviceName}</AppLink>
         <Detail textColor="subtle">{entry.team}</Detail>
       </Table.HeaderCell>
 

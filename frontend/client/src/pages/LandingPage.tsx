@@ -258,7 +258,7 @@ function DeviationLine({ entry, withDate = false }: { entry: DeviationEntry; wit
             {shortDate(entry.date)}
           </Link>
         )}
-        <AppLink to={`/t/${entry.serviceId}?dato=${entry.date}`}>{entry.serviceName}</AppLink>
+        <AppLink to={`/t/${entry.serviceId}?dag=${entry.date}&dato=${entry.date}`}>{entry.serviceName}</AppLink>
       </span>
       <span className="oh-devline__what">{entry.deviation.summary}</span>
       {/* Kun for skjermlesere: fargestripen til venstre sier det samme visuelt. */}
