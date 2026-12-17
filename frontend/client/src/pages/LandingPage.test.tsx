@@ -285,7 +285,7 @@ describe('DayPage', () => {
     renderPage(<DayPage />, '/dag/2025-05-14');
 
     expect(
-      await screen.findByText('Ingen avvik denne dagen. Alle tjenester er åpne som vanlig.'),
+      await screen.findByText('Ingen endringer i åpningstidene denne dagen.'),
     ).toBeInTheDocument();
     expect(screen.getByText(/Som vanlig \(2 tjenester\)/)).toBeInTheDocument();
   });
@@ -373,7 +373,7 @@ describe('Vedlikehold på dagnivå', () => {
     expect(screen.getByText('Dagpenger, ID-porten')).toBeInTheDocument();
     expect(screen.getByText('18:00–22:00')).toBeInTheDocument();
     expect(
-      screen.getByText('Ingen avvik denne dagen. Alle tjenester er åpne som vanlig.'),
+      screen.getByText('Ingen endringer i åpningstidene denne dagen.'),
     ).toBeInTheDocument();
   });
 

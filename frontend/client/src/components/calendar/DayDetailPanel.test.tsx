@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { Theme } from '@navikt/ds-react';
+import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import type { QueryResponse } from '../../api/types';
 import { DayDetailPanel } from './DayDetailPanel';
@@ -35,5 +36,23 @@ describe('DayDetailPanel', () => {
 
     expect(screen.getByRole('heading', { name: /12\. mai 2026 · tirsdag/ })).toBeInTheDocument();
     expect(screen.getByText('Åpen 08:00–15:30')).toBeInTheDocument();
+  });
+
+  it('lenker til alle tjenester samme dag', () => {
+    render(
+      <MemoryRouter>
+        <DayDetailPanel
+          day={DAY}
+          loggedIn={false}
+          onClose={() => {}}
+          allServicesTo="/dag/2026-05-12"
+        />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole('link', { name: 'Se alle tjenester denne dagen' })).toHaveAttribute(
+      'href',
+      '/dag/2026-05-12',
+    );
   });
 });

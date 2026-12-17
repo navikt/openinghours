@@ -22,6 +22,7 @@ import { AppLink } from '../components/common/AppLink';
 import { ActivityFeed } from '../components/activities/ActivityFeed';
 import { DeviationLegend, DeviationMonth } from '../components/overview/DeviationMonth';
 import { ErrorState } from '../components/common/ErrorState';
+import { ViewSwitcher } from '../components/common/ViewSwitcher';
 import '../components/overview/DeviationMark.css';
 import './LandingPage.css';
 
@@ -124,6 +125,7 @@ export function LandingPage() {
 
   return (
     <div className="oh-landing">
+      <ViewSwitcher current="dag" />
       <div>
         <Heading level="1" size="xlarge" spacing>
           Driftsstatus
@@ -256,7 +258,7 @@ function DeviationLine({ entry, withDate = false }: { entry: DeviationEntry; wit
             {shortDate(entry.date)}
           </Link>
         )}
-        <AppLink to={`/t/${entry.serviceId}`}>{entry.serviceName}</AppLink>
+        <AppLink to={`/t/${entry.serviceId}?dato=${entry.date}`}>{entry.serviceName}</AppLink>
       </span>
       <span className="oh-devline__what">{entry.deviation.summary}</span>
       {/* Kun for skjermlesere: fargestripen til venstre sier det samme visuelt. */}

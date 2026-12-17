@@ -7,6 +7,7 @@ import { formatDateLong, weekdayName } from '../../lib/date';
 import { formatRule } from '../../lib/rule';
 import { deriveStatus } from '../../lib/status';
 import { ActivityList } from '../activities/ActivityList';
+import { AppLink } from '../common/AppLink';
 import { StatusBadge } from './StatusBadge';
 import './DayDetailPanel.css';
 
@@ -17,6 +18,8 @@ interface Props {
   headingRef?: React.Ref<HTMLHeadingElement>;
   /** Vedlikehold og nedetid som berører tjenesten denne dagen. */
   activities?: readonly TimedActivity[];
+  /** Lenke til dagsvisningen for alle tjenester samme dato. */
+  allServicesTo?: string;
 }
 
 const NO_SERVICES = new Map<string, { name: string }>();
@@ -27,7 +30,14 @@ const NO_SERVICES = new Map<string, { name: string }>();
  * Regelnavn og regeluttrykk vises kun til innloggede — de er intern informasjon
  * om hvordan åpningstiden er satt opp.
  */
-export function DayDetailPanel({ day, loggedIn, onClose, headingRef, activities = [] }: Props) {
+export function DayDetailPanel({
+  day,
+  loggedIn,
+  onClose,
+  headingRef,
+  activities = [],
+  allServicesTo,
+}: Props) {
   const status = deriveStatus(day);
 
   return (
@@ -123,6 +133,10 @@ export function DayDetailPanel({ day, loggedIn, onClose, headingRef, activities 
             {status.holiday ? ` (${status.holiday})` : ''}
           </BodyShort>
         </div>
+      )}
+
+      {allServicesTo && (
+        <AppLink to={allServicesTo}>Se alle tjenester denne dagen</AppLink>
       )}
     </Box.New>
   );
