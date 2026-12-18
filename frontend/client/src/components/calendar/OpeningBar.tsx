@@ -12,7 +12,7 @@ interface Props {
   allDay?: boolean;
   /** `cell` er den tynne streken i dagcellen, `track` er det høye sporet i ukevisningen. */
   variant?: 'cell' | 'track';
-  /** Klokkeslett inni segmentet — kun plass til dette i `track`. */
+  /** Viser klokkeslett eller «Døgnåpen» inni segmentet. Brukes med `track`. */
   showTimes?: boolean;
 }
 
@@ -38,11 +38,13 @@ function label(minutes: number): string {
  */
 export function OpeningBar({ intervals, allDay, variant = 'cell', showTimes }: Props) {
   const segments = allDay
-    ? [{ left: '0%', width: '100%', key: 'all', from: WINDOW_START, to: WINDOW_END }]
+    ? [{ left: '0%', width: '100%', key: 'all', text: 'Døgnåpen' }]
     : intervals
         .map((interval) => {
           const pos = position(interval);
-          return pos ? { ...pos, key: `${interval.from}`, ...interval } : null;
+          return pos
+            ? { ...pos, key: `${interval.from}`, text: `${label(interval.from)}–${label(interval.to)}` }
+            : null;
         })
         .filter((s): s is NonNullable<typeof s> => s !== null);
 
@@ -56,7 +58,7 @@ export function OpeningBar({ intervals, allDay, variant = 'cell', showTimes }: P
         >
           {showTimes && (
             <span className="oh-bar__time">
-              {label(segment.from)}–{label(segment.to)}
+              {segment.text}
             </span>
           )}
         </div>
