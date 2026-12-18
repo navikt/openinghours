@@ -34,7 +34,7 @@ describe('WeekView', () => {
         today="2026-12-11"
         nowIsOpen={false}
         selected={null}
-        loggedIn={false}
+        showMatchedRule={false}
         onSelect={() => {}}
       />,
     );
@@ -48,5 +48,28 @@ describe('WeekView', () => {
     expect(row('2026-12-25')).toHaveTextContent('Åpen 06:00–21:00');
     expect(row('2026-12-26')).toHaveTextContent('Stengt');
     expect(screen.getByText('Rød dag · Første juledag')).toHaveClass('oh-week__holiday');
+  });
+
+  it('viser regelkolonnen bare når den er aktivert for administratorer', () => {
+    const monday = '2026-12-21';
+    const matchedRule = { name: 'Normal åpningstid', rule: '??.??.???? ? 1-5 06:00-21:00' };
+    const props = {
+      monday,
+      days: new Map([[monday, day(monday, { matchedRule })]]),
+      today: '2026-12-11',
+      nowIsOpen: false,
+      selected: null,
+      onSelect: () => {},
+    };
+    const { rerender } = render(<WeekView {...props} showMatchedRule={false} />);
+
+    expect(screen.queryByText('Regel som traff')).not.toBeInTheDocument();
+    expect(screen.queryByText(matchedRule.name)).not.toBeInTheDocument();
+    expect(screen.getByText('Åpen 06:00–21:00')).toBeInTheDocument();
+
+    rerender(<WeekView {...props} showMatchedRule />);
+
+    expect(screen.getByText('Regel som traff')).toBeInTheDocument();
+    expect(screen.getByText(matchedRule.name)).toBeInTheDocument();
   });
 });

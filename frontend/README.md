@@ -60,7 +60,7 @@ Legg dem i `frontend/.env` (ikke sjekk inn filen).
 | `PORT` | `3000` | Porten BFF-en lytter på |
 | `STATIC_DIR` | `../client/dist` | Hvor de bygde klientfilene ligger |
 | `PUBLIC_ACCESS` | `false` | Om kalenderen er åpen for uinnloggede. Se «Tilgang» |
-| `ADMIN_GROUP_ID` | tom | Entra ID-gruppen som gir admintilgang. Tom = alle innloggede er admin |
+| `ADMIN_GROUP_ID` | tom | Entra ID-gruppen som gir admintilgang. Bare innloggede administratorer ser hvilken regel som traff i kalenderen og dagsoversikten. Tom = alle innloggede er admin |
 
 Standardverdien for `API_KEY` matcher `../backend/env.local`.
 

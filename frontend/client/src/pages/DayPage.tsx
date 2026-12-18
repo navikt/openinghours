@@ -64,6 +64,7 @@ export function DayPage({ listOpen = false }: { listOpen?: boolean }) {
   const session = useSession();
   const services = useServices();
   const loggedIn = session.data?.loggedIn ?? false;
+  const showMatchedRule = loggedIn && session.data?.isAdmin === true;
 
   const serviceIds = useMemo(() => (services.data ?? []).map((s) => s.id), [services.data]);
   const grid = useMemo(() => monthGrid(monthOf(date)), [date]);
@@ -218,7 +219,7 @@ export function DayPage({ listOpen = false }: { listOpen?: boolean }) {
             </Table.Header>
             <Table.Body>
               {deviations.map((entry) => (
-                <DeviationRow key={entry.serviceId} entry={entry} loggedIn={loggedIn} />
+                <DeviationRow key={entry.serviceId} entry={entry} showMatchedRule={showMatchedRule} />
               ))}
             </Table.Body>
           </Table>
@@ -304,15 +305,11 @@ export function DayPage({ listOpen = false }: { listOpen?: boolean }) {
           </ExpansionCard.Content>
         </ExpansionCard>
       )}
-
-      {loggedIn && (
-        <Detail textColor="subtle">Regelnavnet vises bare for innloggede.</Detail>
-      )}
     </div>
   );
 }
 
-function DeviationRow({ entry, loggedIn }: { entry: DeviationEntry; loggedIn: boolean }) {
+function DeviationRow({ entry, showMatchedRule }: { entry: DeviationEntry; showMatchedRule: boolean }) {
   const { deviation, day } = entry;
   const status = deriveStatus(day);
 
@@ -358,7 +355,7 @@ function DeviationRow({ entry, loggedIn }: { entry: DeviationEntry; loggedIn: bo
             </BodyShort>
           )}
           {day.displayText && <BodyShort size="small">{day.displayText}</BodyShort>}
-          {loggedIn && (
+          {showMatchedRule && (
             <Detail textColor="subtle">
               {day.matchedRule ? `Regel: ${day.matchedRule.name}` : 'Regel: ingen regel traff'}
               {day.matchedRule && ` · ${formatRule(day.matchedRule.rule)}`}

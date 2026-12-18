@@ -30,7 +30,7 @@ describe('DayDetailPanel', () => {
   it('rendres inne i darkside-temaet uten å kaste', () => {
     render(
       <Theme theme="light">
-        <DayDetailPanel day={DAY} loggedIn={false} onClose={() => {}} />
+        <DayDetailPanel day={DAY} loggedIn={false} showMatchedRule={false} onClose={() => {}} />
       </Theme>,
     );
 
@@ -44,6 +44,7 @@ describe('DayDetailPanel', () => {
         <DayDetailPanel
           day={DAY}
           loggedIn={false}
+          showMatchedRule={false}
           onClose={() => {}}
           allServicesTo="/dag/2026-05-12"
         />
@@ -54,5 +55,24 @@ describe('DayDetailPanel', () => {
       'href',
       '/dag/2026-05-12',
     );
+  });
+
+  it('viser regelblokken bare når den er aktivert for administratorer', () => {
+    const matchedRule = { name: 'Normal åpningstid', rule: '??.??.???? ? 1-5 08:00-15:30' };
+    const day = { ...DAY, matchedRule };
+    const { rerender } = render(
+      <DayDetailPanel day={day} loggedIn showMatchedRule={false} onClose={() => {}} />,
+    );
+
+    expect(screen.queryByText('Regel som traff')).not.toBeInTheDocument();
+    expect(screen.queryByText(matchedRule.name)).not.toBeInTheDocument();
+    expect(screen.queryByText(matchedRule.rule)).not.toBeInTheDocument();
+    expect(screen.getByText('Åpen 08:00–15:30')).toBeInTheDocument();
+
+    rerender(<DayDetailPanel day={day} loggedIn showMatchedRule onClose={() => {}} />);
+
+    expect(screen.getByText('Regel som traff')).toBeInTheDocument();
+    expect(screen.getByText(matchedRule.name)).toBeInTheDocument();
+    expect(screen.getByText(matchedRule.rule)).toBeInTheDocument();
   });
 });
