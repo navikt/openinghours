@@ -14,6 +14,7 @@ import './DayDetailPanel.css';
 interface Props {
   day: QueryResponse;
   loggedIn: boolean;
+  showMatchedRule: boolean;
   onClose: () => void;
   headingRef?: React.Ref<HTMLHeadingElement>;
   /** Vedlikehold og nedetid som berører tjenesten denne dagen. */
@@ -27,12 +28,12 @@ const NO_SERVICES = new Map<string, { name: string }>();
 /**
  * Detaljer for valgt dag.
  *
- * Regelnavn og regeluttrykk vises kun til innloggede — de er intern informasjon
- * om hvordan åpningstiden er satt opp.
+ * Bare innloggede administratorer ser hvilken regel som traff.
  */
 export function DayDetailPanel({
   day,
   loggedIn,
+  showMatchedRule,
   onClose,
   headingRef,
   activities = [],
@@ -47,7 +48,6 @@ export function DayDetailPanel({
       borderRadius="large"
       borderWidth="1"
       borderColor="neutral-subtle"
-      background="default"
     >
       <div className="oh-panel__head">
         <Label size="small" textColor="subtle">
@@ -117,7 +117,7 @@ export function DayDetailPanel({
         </div>
       )}
 
-      {loggedIn && day.matchedRule && (
+      {showMatchedRule && day.matchedRule && (
         <div className="oh-panel__rule">
           <Label size="small" textColor="subtle">
             Regel som traff

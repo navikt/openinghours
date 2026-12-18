@@ -103,6 +103,7 @@ export function CalendarPage() {
   const todayEntry = days.get(today);
   const nowIsOpen = todayEntry?.isOpen ?? false;
   const loggedIn = session.data?.loggedIn ?? false;
+  const showMatchedRule = loggedIn && session.data?.isAdmin === true;
 
   // Fokus flyttes til panelets overskrift når en dag åpnes, slik at skjermlesere
   // og tastaturbrukere havner der innholdet faktisk er.
@@ -276,7 +277,7 @@ export function CalendarPage() {
               today={today}
               nowIsOpen={nowIsOpen}
               selected={selected}
-              loggedIn={loggedIn}
+              showMatchedRule={showMatchedRule}
               onSelect={selectDay}
             />
           ) : view === 'aar' ? (
@@ -303,6 +304,7 @@ export function CalendarPage() {
             <DayDetailPanel
               day={selectedDay}
               loggedIn={loggedIn}
+              showMatchedRule={showMatchedRule}
               onClose={closePanel}
               headingRef={headingRef}
               activities={selectedActivities}
@@ -320,6 +322,7 @@ export function CalendarPage() {
             <DayDetailPanel
               day={selectedDay}
               loggedIn={loggedIn}
+              showMatchedRule={showMatchedRule}
               onClose={closePanel}
               headingRef={headingRef}
               activities={selectedActivities}

@@ -13,7 +13,7 @@ interface Props {
   today: string;
   nowIsOpen: boolean;
   selected: string | null;
-  loggedIn: boolean;
+  showMatchedRule: boolean;
   onSelect: (date: string) => void;
 }
 
@@ -22,7 +22,7 @@ interface Props {
  *
  * Rad-geometrien er fast (dagkolonne / spor / regelkolonne), slik at sporene
  * står loddrett under hverandre og kan sammenlignes på tvers av dagene.
- * Regelkolonnen vises kun for innloggede, av samme grunn som i detaljpanelet.
+ * Bare innloggede administratorer ser regelkolonnen.
  */
 export function WeekView({
   monday,
@@ -30,19 +30,19 @@ export function WeekView({
   today,
   nowIsOpen,
   selected,
-  loggedIn,
+  showMatchedRule,
   onSelect,
 }: Props) {
   const dates = weekDays(monday);
 
   return (
-    <div className={`oh-week${loggedIn ? ' oh-week--with-rules' : ''}`}>
+    <div className={`oh-week${showMatchedRule ? ' oh-week--with-rules' : ''}`}>
       <div className="oh-week__head" aria-hidden>
         <div className="oh-week__day" />
         <div className="oh-week__track">
           <TimeAxis />
         </div>
-        {loggedIn && <div className="oh-week__rule">Regel som traff</div>}
+        {showMatchedRule && <div className="oh-week__rule">Regel som traff</div>}
       </div>
 
       <ul className="oh-week__rows">
@@ -104,7 +104,7 @@ export function WeekView({
                   )}
                 </span>
 
-                {loggedIn && (
+                {showMatchedRule && (
                   <span className="oh-week__rule">
                     {day?.matchedRule ? (
                       <>
