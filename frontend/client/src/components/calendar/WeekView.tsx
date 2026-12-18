@@ -4,7 +4,7 @@ import { deriveStatus, statusAriaLabel } from '../../lib/status';
 import { formatRule } from '../../lib/rule';
 import { formatDateLong, weekDays, weekdayName } from '../../lib/date';
 import { StatusBadge, NowIndicator, UnstableMark } from './StatusBadge';
-import { OpeningBar, TimeAxis } from './OpeningBar';
+import { OpeningBar, TimeAxis, windowFor } from './OpeningBar';
 import './WeekView.css';
 
 interface Props {
@@ -34,13 +34,19 @@ export function WeekView({
   onSelect,
 }: Props) {
   const dates = weekDays(monday);
+  const timeWindow = windowFor(
+    dates.flatMap((date) => {
+      const day = days.get(date);
+      return day ? [deriveStatus(day)] : [];
+    }),
+  );
 
   return (
     <div className={`oh-week${showMatchedRule ? ' oh-week--with-rules' : ''}`}>
       <div className="oh-week__head" aria-hidden>
         <div className="oh-week__day" />
         <div className="oh-week__track">
-          <TimeAxis />
+          <TimeAxis window={timeWindow} />
         </div>
         {showMatchedRule && <div className="oh-week__rule">Regel som traff</div>}
       </div>
@@ -86,6 +92,7 @@ export function WeekView({
                         allDay={status.allDay}
                         variant="track"
                         showTimes
+                        window={timeWindow}
                       />
                       <span className="oh-week__status">
                         <StatusBadge kind={status.kind} label={status.label} size="small" decorative />

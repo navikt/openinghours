@@ -18,7 +18,7 @@ import { addDays, dateToIso, formatDateLong, isoToDate, todayIso } from '../lib/
 import { deriveStatus, statusAriaLabel } from '../lib/status';
 import { useNow } from '../hooks/useNow';
 import { AppLink } from '../components/common/AppLink';
-import { OpeningBar, TimeAxis } from '../components/calendar/OpeningBar';
+import { OpeningBar, TimeAxis, windowFor } from '../components/calendar/OpeningBar';
 import { StatusBadge, UnstableMark } from '../components/calendar/StatusBadge';
 import { DelayedLoader } from '../components/common/DelayedLoader';
 import { ErrorState } from '../components/common/ErrorState';
@@ -48,6 +48,9 @@ export function ComparePage() {
   const session = useSession();
   const services = useServices();
   const results = useServicesOnDate(selectedIds, date);
+  const timeWindow = windowFor(
+    results.flatMap((r) => (r.data ? [deriveStatus(r.data)] : [])),
+  );
 
   const setParam = (key: string, value: string | null) => {
     const next = new URLSearchParams(params);
@@ -203,7 +206,7 @@ export function ComparePage() {
           <div className="oh-compare__head" aria-hidden>
             <div className="oh-compare__name" />
             <div className="oh-compare__track">
-              <TimeAxis />
+              <TimeAxis window={timeWindow} />
             </div>
           </div>
 
@@ -242,6 +245,7 @@ export function ComparePage() {
                           allDay={status.allDay}
                           variant="track"
                           showTimes
+                          window={timeWindow}
                         />
                         <div className="oh-compare__status">
                           <StatusBadge

@@ -1,4 +1,4 @@
-/* Åpningsstrek — fast vindu 07:00–17:00, absolutt posisjonerte segmenter. */
+/* Åpningsstrek — absolutt posisjonerte segmenter innenfor et tidsvindu. */
 
 .oh-bar {
   position: relative;
